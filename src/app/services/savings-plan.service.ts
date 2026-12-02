@@ -3,7 +3,7 @@ import { BehaviorSubject, Observable, map, of } from 'rxjs';
 import { SavingsPlan, SavingsPlanCategoryRow, SavingsPlanSummary, SavingsTrendPoint } from '../core/types/savings-plan.types';
 import { Budget } from '../core/types/budget.types';
 import { Transaction } from '../core/types/transaction.types';
-import { addMonths, periodHistory, periodLabelMonth, periodRange } from '../core/utils/period.util';
+import { addMonths, openPeriodRange, periodHistory, periodLabelMonth, periodStart } from '../core/utils/period.util';
 import { currentTargetPct, targetForPeriod, withTarget } from '../core/utils/savings-target.util';
 import { formatMonthLabel } from '../core/utils/date-display.util';
 import { DashboardService } from './dashboard.service';
@@ -129,21 +129,26 @@ export class SavingsPlanService {
     return of(undefined);
   }
 
-  /** Plan-vs-actual for the period containing `reference`. Income is the override, else the average of up to 3 prior periods, else this period's own income. */
+  /** The period the plan is currently tracking: it only closes when the next marked transaction arrives. */
+  currentPeriod(transactions: Transaction[], now: Date): { start: Date; end: Date } {
+    return openPeriodRange(now, this.periodSettings.getStartDay(), this.periodSettings.getStartHour(), transactions);
+  }
+
+  /** Plan-vs-actual for the period open at `now`. Income is the override, else the average of up to 3 prior periods, else this period's own income. */
   summarize(
     plan: SavingsPlan,
     transactions: Transaction[],
     budget: Budget | null,
-    reference: Date
+    now: Date
   ): SavingsPlanSummary {
     const startDay = this.periodSettings.getStartDay();
     const startHour = this.periodSettings.getStartHour();
 
-    const currentRange = periodRange(reference, startDay, startHour, transactions);
+    const currentRange = this.currentPeriod(transactions, now);
     const current = this.dashboardService.transactionsInPeriod(transactions, currentRange);
     const currentStats = this.dashboardService.periodStats(current);
 
-    const priorIncomes = this.priorPeriodIncomes(transactions, reference, startDay, startHour);
+    const priorIncomes = this.priorPeriodIncomes(transactions, periodStart(currentRange.start, startDay), startDay, startHour);
     const estimated = priorIncomes.length > 0 ? priorIncomes.reduce((sum, value) => sum + value, 0) / priorIncomes.length : currentStats.income;
     const income = plan.incomeOverride ?? estimated;
 
@@ -169,12 +174,16 @@ export class SavingsPlanService {
     };
   }
 
-  /** Saved % for each of the last `count` periods (current included), oldest first, each against the target that was in force then. */
-  periodTrend(plan: SavingsPlan | null, transactions: Transaction[], reference: Date, count: number): SavingsTrendPoint[] {
+  /** Saved % for each of the last `count` periods (open one included), oldest first, each against the target that was in force then. */
+  periodTrend(plan: SavingsPlan | null, transactions: Transaction[], now: Date, count: number): SavingsTrendPoint[] {
     const startDay = this.periodSettings.getStartDay();
     const startHour = this.periodSettings.getStartHour();
 
-    return periodHistory(addMonths(reference, -(count - 1)), reference, startDay, startHour, transactions).map((occurrence) => {
+    const open = this.currentPeriod(transactions, now);
+    const anchor = periodStart(open.start, startDay);
+    const closed = periodHistory(addMonths(anchor, -(count - 1)), addMonths(anchor, -1), startDay, startHour, transactions);
+
+    return [...closed, open].map((occurrence) => {
       const labelMonth = periodLabelMonth(occurrence.start, startDay);
       const stats = this.dashboardService.periodStats(this.dashboardService.transactionsInPeriod(transactions, occurrence));
       return {

@@ -33,6 +33,23 @@ export function periodRange(date: Date, startDay: number, startHour: number, tra
   return { start, end: new Date(nextStart.getTime() - 1) };
 }
 
+/**
+ * Range of the period still running at `now`. With marked transactions, the latest one's period stays open past the
+ * nominal boundary until the next marker arrives; without any marker this is the nominal `periodRange`.
+ */
+export function openPeriodRange(now: Date, startDay: number, startHour: number, transactions: Transaction[]): { start: Date; end: Date } {
+  const nominal = periodRange(now, startDay, startHour, transactions);
+  const markers = transactions.filter((txn) => txn.isPeriodStart).sort((a, b) => a.date.getTime() - b.date.getTime());
+  const latest = markers.filter((txn) => txn.date.getTime() <= now.getTime()).pop();
+  if (!latest) return nominal;
+
+  const next = markers.find((txn) => txn.date.getTime() > now.getTime());
+  return {
+    start: actualPeriodStart(latest.date, transactions, startDay, startHour),
+    end: next ? new Date(next.date.getTime() - 1) : nominal.end
+  };
+}
+
 /** Day-1-normalized calendar month used to label/key the period `date` falls in — e.g. startDay=6, Aug 3 → July 1 (that period is "July's"). Only for real dates, never for an already-normalized label (see BudgetService). Nominal/day-only on purpose — marker overrides only affect the real spend range, not the budget label. */
 export function periodLabelMonth(date: Date, startDay: number): Date {
   const start = periodStart(date, startDay);
