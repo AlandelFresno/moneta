@@ -131,6 +131,7 @@
     />
 
     <p-inputnumber
+      appDecimalPoint
       class="w-[8rem]"
       inputStyleClass="w-full"
       [(ngModel)]="filters.minAmount"
@@ -142,6 +143,7 @@
     />
 
     <p-inputnumber
+      appDecimalPoint
       class="w-[8rem]"
       inputStyleClass="w-full"
       [(ngModel)]="filters.maxAmount"
@@ -428,10 +430,11 @@
               [(ngModel)]="line.categoryId"
             />
             <p-inputnumber
+              appDecimalPoint
               class="w-28 flex-shrink-0"
               inputStyleClass="w-full"
               mode="decimal"
-              [minFractionDigits]="2"
+              [minFractionDigits]="0"
               [maxFractionDigits]="2"
               placeholder="0.00"
               [(ngModel)]="line.amount"
@@ -473,13 +476,14 @@
         </button>
       </div>
       <p-inputnumber
+        appDecimalPoint
         class="w-full"
         inputStyleClass="w-full"
         inputId="txn-amount"
         [(ngModel)]="form.amount"
         (ngModelChange)="onAmountManuallyChanged()"
         mode="decimal"
-        [minFractionDigits]="2"
+        [minFractionDigits]="0"
         [maxFractionDigits]="2"
         placeholder="0.00"
       />
@@ -489,12 +493,14 @@
           <input
             type="text"
             pInputText
+            #calculatorField
             inputmode="decimal"
             placeholder="Ej: 1200 + 350 * 2 - 100"
             [(ngModel)]="calculatorInput"
             (ngModelChange)="onCalculatorInputChange()"
             (keydown.enter)="applyCalculator()"
           />
+          <app-calculator-operators [target]="calculatorField" />
           @if (calculatorError) {
             <span class="text-xs text-expense">{{ calculatorError }}</span>
           } @else if (calculatorPreview !== null) {
@@ -533,10 +539,11 @@
         <div class="flex gap-2 items-center">
           <input type="text" pInputText class="flex-1 min-w-0" [(ngModel)]="item.name" placeholder="Ej: Seguro de salud" />
           <p-inputnumber
+            appDecimalPoint
             class="w-32 flex-shrink-0"
             inputStyleClass="w-full"
             mode="decimal"
-            [minFractionDigits]="2"
+            [minFractionDigits]="0"
             [maxFractionDigits]="2"
             placeholder="0.00"
             [(ngModel)]="item.amount"
@@ -593,10 +600,11 @@
               [(ngModel)]="child.effect"
             />
             <p-inputnumber
+              appDecimalPoint
               class="w-32 flex-shrink-0"
               inputStyleClass="w-full"
               mode="decimal"
-              [minFractionDigits]="2"
+              [minFractionDigits]="0"
               [maxFractionDigits]="2"
               placeholder="0.00"
               [(ngModel)]="child.amount"
@@ -717,12 +725,13 @@
 
       <label for="bill-pay-amount" class="text-sm font-medium text-text-primary">Monto pagado (ARS)</label>
       <p-inputnumber
+        appDecimalPoint
         inputId="bill-pay-amount"
         class="w-full"
         inputStyleClass="w-full"
         [(ngModel)]="payAmount"
         mode="decimal"
-        [minFractionDigits]="2"
+        [minFractionDigits]="0"
         [maxFractionDigits]="2"
       />
     </div>

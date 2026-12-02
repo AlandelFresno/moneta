@@ -115,11 +115,12 @@
             />
 
             <p-inputnumber
+              appDecimalPoint
               class="w-28 flex-shrink-0"
               inputStyleClass="w-full"
               [(ngModel)]="row.amount"
               mode="decimal"
-              [minFractionDigits]="2"
+              [minFractionDigits]="0"
               [maxFractionDigits]="2"
               [min]="0"
             />

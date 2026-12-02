@@ -28,6 +28,7 @@ import { formatDate as formatDateDisplay, formatMonthLabel as formatMonthLabelDi
 import { IconComponent } from '../../shared/icon/icon.component';
 import { BudgetProgressComponent } from '../../shared/budget-progress/budget-progress.component';
 import { PeriodOverrideNoticeComponent } from '../../shared/period-override-notice/period-override-notice.component';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 const EMPTY_ROLLOVER_FORM: RolloverForm = {
   action: 'saved',
@@ -49,7 +50,8 @@ const EMPTY_ROLLOVER_FORM: RolloverForm = {
     CheckboxModule,
     IconComponent,
     BudgetProgressComponent,
-    PeriodOverrideNoticeComponent
+    PeriodOverrideNoticeComponent,
+    DecimalPointDirective
   ],
   templateUrl: './budgets.page.html',
   styleUrl: './budgets.page.scss'

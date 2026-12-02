@@ -165,6 +165,38 @@ describe('SavingsPlanService', () => {
     });
   });
 
+  describe('open period', () => {
+    const transactions = [
+      makeTransaction({ type: 'income', amount: 1000, date: new Date(2026, 1, 5, 9), isPeriodStart: true }),
+      makeTransaction({ amount: 100, date: new Date(2026, 1, 20) }),
+      makeTransaction({ amount: 50, date: new Date(2026, 2, 2) })
+    ];
+    const beforeNextMarker = new Date(2026, 2, 3);
+
+    it('keeps counting spend past the month end until the next marked transaction', async () => {
+      const plan = await firstValueFrom(service.save(80, null));
+      const summary = service.summarize(plan, transactions, null, beforeNextMarker);
+
+      expect(summary.income).toBe(1000);
+      expect(summary.spent).toBe(150);
+    });
+
+    it('starts a new period once the next marked transaction arrives', async () => {
+      const plan = await firstValueFrom(service.save(80, null));
+      const nextSalary = makeTransaction({ type: 'income', amount: 1200, date: new Date(2026, 2, 5, 9), isPeriodStart: true });
+      const summary = service.summarize(plan, [...transactions, nextSalary], null, new Date(2026, 2, 6));
+
+      expect(summary.spent).toBe(0);
+    });
+
+    it('shows the open period as the last trend point', () => {
+      const trend = service.periodTrend(null, transactions, beforeNextMarker, 2);
+
+      expect(trend.length).toBe(2);
+      expect(trend[1].expense).toBe(150);
+    });
+  });
+
   describe('periodTrend', () => {
     it('returns one point per period, oldest first, with saved % per period', async () => {
       const plan = await firstValueFrom(service.save(80, null, new Date(2026, 1, 1)));

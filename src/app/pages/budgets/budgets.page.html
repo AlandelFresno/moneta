@@ -164,12 +164,13 @@
 
     <label for="budget-total" class="text-sm font-medium mt-2 text-text-primary">Monto total mensual (ARS)</label>
     <p-inputnumber
+      appDecimalPoint
       inputId="budget-total"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="totalAmount"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       placeholder="0.00"
     />
@@ -192,6 +193,7 @@
 
     <label for="min-spend" class="text-xs text-text-secondary">Filtrar por gasto histórico mínimo</label>
     <p-inputnumber
+      appDecimalPoint
       inputId="min-spend"
       class="w-full"
       inputStyleClass="w-full"
@@ -215,11 +217,12 @@
           </div>
           <span class="text-sm flex-1 min-w-0 truncate text-text-primary">{{ row.name }}</span>
           <p-inputnumber
+            appDecimalPoint
             class="w-32"
             inputStyleClass="w-full"
             [(ngModel)]="row.amount"
             mode="decimal"
-            [minFractionDigits]="2"
+            [minFractionDigits]="0"
             [maxFractionDigits]="2"
             placeholder="0.00"
             [disabled]="!row.included"
@@ -248,11 +251,12 @@
               </div>
               <span class="text-sm flex-1 min-w-0 truncate text-text-primary">{{ row.name }}</span>
               <p-inputnumber
+                appDecimalPoint
                 class="w-32"
                 inputStyleClass="w-full"
                 [(ngModel)]="row.amount"
                 mode="decimal"
-                [minFractionDigits]="2"
+                [minFractionDigits]="0"
                 [maxFractionDigits]="2"
                 placeholder="0.00"
                 [disabled]="!row.included"

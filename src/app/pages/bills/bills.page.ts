@@ -18,6 +18,7 @@ import { LineItemInput, toLineItemInputs, validLineItems, hasIncompleteLineItem,
 import { Bill, BillPeriod } from '../../core/types/bill.types';
 import { Category } from '../../core/types/category.types';
 import { BillService, BillDueStatus, BillHistoryEntry } from '../../services/bill.service';
+import { CalculatorOperatorsComponent } from '../../shared/calculator-operators/calculator-operators.component';
 import { evaluateCalculatorInput } from '../../core/utils/math-expression.util';
 import { BillNotificationService } from '../../services/bill-notification.service';
 import { CategoryService } from '../../services/category.service';
@@ -25,6 +26,7 @@ import { TransactionService } from '../../services/transaction.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { CategorySelectComponent } from '../../shared/category-select/category-select.component';
 import { detectRecurringCandidates, RecurringCandidate } from '../../core/utils/recurring-detection.util';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 interface BillWithCategory extends Bill {
   categoryName: string;
@@ -97,7 +99,9 @@ const EMPTY_FORM: BillForm = {
     ToggleSwitchModule,
     TabsModule,
     IconComponent,
-    CategorySelectComponent
+    CategorySelectComponent,
+    CalculatorOperatorsComponent,
+    DecimalPointDirective
   ],
   templateUrl: './bills.page.html',
   styleUrl: './bills.page.scss'

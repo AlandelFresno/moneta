@@ -126,12 +126,13 @@
       }
     </label>
     <p-inputnumber
+      appDecimalPoint
       inputId="account-balance"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="form.balance"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       [disabled]="!!form.id"
       placeholder="0.00"
@@ -188,12 +189,13 @@
 
     <label for="transfer-amount" class="text-sm font-medium mt-2 text-text-primary">Monto (ARS)</label>
     <p-inputnumber
+      appDecimalPoint
       inputId="transfer-amount"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="transferForm.amount"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       placeholder="0.00"
     />
@@ -225,12 +227,13 @@
 
       <label for="reconcile-balance" class="text-sm font-medium mt-2 text-text-primary">Saldo real (según extracto)</label>
       <p-inputnumber
+        appDecimalPoint
         inputId="reconcile-balance"
         class="w-full"
         inputStyleClass="w-full"
         [(ngModel)]="reconcileForm.statementBalance"
         mode="decimal"
-        [minFractionDigits]="2"
+        [minFractionDigits]="0"
         [maxFractionDigits]="2"
         placeholder="0.00"
       />

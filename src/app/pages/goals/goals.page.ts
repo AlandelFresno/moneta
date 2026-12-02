@@ -15,6 +15,7 @@ import { Goal, GoalContribution } from '../../core/types/goal.types';
 import { GoalService } from '../../services/goal.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { CATEGORY_ICON_OPTIONS } from '../../core/utils/category-icons.util';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 interface GoalForm {
   id: string | null;
@@ -74,7 +75,8 @@ interface ContributionDisplay extends GoalContribution {
     InputNumberModule,
     SelectModule,
     DatePickerModule,
-    IconComponent
+    IconComponent,
+    DecimalPointDirective
   ],
   templateUrl: './goals.page.html',
   styleUrl: './goals.page.scss'

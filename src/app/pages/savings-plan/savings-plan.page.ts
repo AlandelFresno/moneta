@@ -15,6 +15,7 @@ import { BudgetService } from '../../services/budget.service';
 import { TransactionService } from '../../services/transaction.service';
 import { CategoryService } from '../../services/category.service';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 interface SavingsRowDisplay {
   categoryId: string;
@@ -31,7 +32,7 @@ const TREND_PERIODS = 6;
 @Component({
   selector: 'app-savings-plan',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, IconComponent],
+  imports: [CommonModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, IconComponent, DecimalPointDirective],
   templateUrl: './savings-plan.page.html',
   styleUrl: './savings-plan.page.scss'
 })
@@ -46,6 +47,8 @@ export class SavingsPlanPage implements OnInit, OnDestroy {
   dialogVisible = false;
   formTargetPct: number | null = DEFAULT_SAVINGS_TARGET_PCT;
   formIncome: number | null = null;
+
+  private periodReference = new Date();
 
   constructor(
     private readonly savingsPlanService: SavingsPlanService,
@@ -66,7 +69,8 @@ export class SavingsPlanPage implements OnInit, OnDestroy {
     ])
       .pipe(takeUntil(this.destroy$))
       .subscribe(([plan, budgets, transactions, categories]) => {
-        const reference = new Date();
+        const now = new Date();
+        this.periodReference = this.savingsPlanService.currentPeriod(transactions, now).start;
         this.plan = plan;
 
         if (!plan) {
@@ -74,10 +78,10 @@ export class SavingsPlanPage implements OnInit, OnDestroy {
           this.rows = [];
           this.trend = [];
         } else {
-          const budget = this.budgetService.currentBudget(budgets, reference);
-          this.summary = this.savingsPlanService.summarize(plan, transactions, budget, reference);
+          const budget = this.budgetService.currentBudget(budgets, this.periodReference);
+          this.summary = this.savingsPlanService.summarize(plan, transactions, budget, now);
           this.rows = this.buildRows(this.summary, categories);
-          this.trend = this.savingsPlanService.periodTrend(plan, transactions, reference, TREND_PERIODS);
+          this.trend = this.savingsPlanService.periodTrend(plan, transactions, now, TREND_PERIODS);
         }
 
         this.cdr.markForCheck();
@@ -155,7 +159,7 @@ export class SavingsPlanPage implements OnInit, OnDestroy {
       return;
     }
 
-    await lastValueFrom(this.savingsPlanService.save(this.formTargetPct, this.formIncome));
+    await lastValueFrom(this.savingsPlanService.save(this.formTargetPct, this.formIncome, this.periodReference));
     this.messageService.add({ severity: 'success', summary: 'Plan de ahorro guardado' });
     this.dialogVisible = false;
   }

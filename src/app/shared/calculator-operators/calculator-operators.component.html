@@ -1,0 +1,12 @@
+<div class="grid grid-cols-6 gap-1.5">
+  @for (operator of operators; track operator.value) {
+    <button
+      type="button"
+      class="h-10 rounded-md border border-border-subtle bg-surface-card text-lg font-medium text-text-primary cursor-pointer"
+      (pointerdown)="$event.preventDefault()"
+      (click)="insert(operator.value)"
+    >
+      {{ operator.label }}
+    </button>
+  }
+</div>

@@ -33,6 +33,7 @@ import { BudgetProgressComponent } from '../../shared/budget-progress/budget-pro
 import { PeriodOverrideNoticeComponent } from '../../shared/period-override-notice/period-override-notice.component';
 import { TransactionWithCategory, withCategory } from '../../core/utils/transaction-display.util';
 import { CATEGORY_ICON_OPTIONS } from '../../core/utils/category-icons.util';
+import { CalculatorOperatorsComponent } from '../../shared/calculator-operators/calculator-operators.component';
 import { evaluateCalculatorInput } from '../../core/utils/math-expression.util';
 import { LineItem } from '../../core/types/line-item.types';
 import { LineItemInput, emptyLineItemInput, toLineItemInputs, lineItemsTotal, lineItemNames } from '../../core/utils/line-items.util';
@@ -41,6 +42,7 @@ import { splitLinesTotal, seedSplitLines, withoutSplitLine } from '../../core/ut
 import { formatDate as formatDateDisplay, formatMonthLabel } from '../../core/utils/date-display.util';
 import { periodHistory, periodOverrideNote, PeriodOccurrence } from '../../core/utils/period.util';
 import { Budget, BudgetProgress } from '../../core/types/budget.types';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 interface TransactionListItem {
   key: string;
@@ -108,7 +110,9 @@ const EMPTY_CATEGORY_FORM: CategoryQuickForm = {
     IconComponent,
     CategorySelectComponent,
     BudgetProgressComponent,
-    PeriodOverrideNoticeComponent
+    PeriodOverrideNoticeComponent,
+    CalculatorOperatorsComponent,
+    DecimalPointDirective
   ],
   templateUrl: './transactions.page.html',
   styleUrl: './transactions.page.scss'
