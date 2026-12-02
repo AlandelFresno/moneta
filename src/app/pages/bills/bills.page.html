@@ -239,12 +239,13 @@
 
     <label for="bill-amount" class="text-sm font-medium mt-2 text-text-primary">Monto aproximado (ARS)</label>
     <p-inputnumber
+      appDecimalPoint
       inputId="bill-amount"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="form.approxAmount"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       placeholder="0.00"
     />
@@ -258,10 +259,11 @@
         <div class="flex gap-2 items-center">
           <input type="text" pInputText class="flex-1 min-w-0" [(ngModel)]="item.name" placeholder="Ej: Seguro de salud" />
           <p-inputnumber
+            appDecimalPoint
             class="w-32 flex-shrink-0"
             inputStyleClass="w-full"
             mode="decimal"
-            [minFractionDigits]="2"
+            [minFractionDigits]="0"
             [maxFractionDigits]="2"
             placeholder="0.00"
             [(ngModel)]="item.amount"
@@ -385,13 +387,14 @@
         </button>
       </div>
       <p-inputnumber
+        appDecimalPoint
         inputId="pay-amount"
         class="w-full"
         inputStyleClass="w-full"
         [(ngModel)]="payAmount"
         (ngModelChange)="onPayAmountManuallyChanged()"
         mode="decimal"
-        [minFractionDigits]="2"
+        [minFractionDigits]="0"
         [maxFractionDigits]="2"
       />
 
@@ -400,12 +403,14 @@
           <input
             type="text"
             pInputText
+            #calculatorField
             inputmode="decimal"
             placeholder="Ej: 1200 + 350 * 2 - 100"
             [(ngModel)]="payCalculatorInput"
             (ngModelChange)="onPayCalculatorInputChange()"
             (keydown.enter)="applyPayCalculator()"
           />
+          <app-calculator-operators [target]="calculatorField" />
           @if (payCalculatorError) {
             <span class="text-xs text-expense">{{ payCalculatorError }}</span>
           } @else if (payCalculatorPreview !== null) {
@@ -432,10 +437,11 @@
           <div class="flex gap-2 items-center">
             <input type="text" pInputText class="flex-1 min-w-0" [(ngModel)]="item.name" placeholder="Ej: Seguro de salud" />
             <p-inputnumber
+              appDecimalPoint
               class="w-32 flex-shrink-0"
               inputStyleClass="w-full"
               mode="decimal"
-              [minFractionDigits]="2"
+              [minFractionDigits]="0"
               [maxFractionDigits]="2"
               placeholder="0.00"
               [(ngModel)]="item.amount"

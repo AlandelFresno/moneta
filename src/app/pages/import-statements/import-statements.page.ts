@@ -21,6 +21,7 @@ import { CategoryService } from '../../services/category.service';
 import { TransactionService } from '../../services/transaction.service';
 import { BillService } from '../../services/bill.service';
 import { StatementImportService } from '../../services/statement-import.service';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 @Component({
   selector: 'app-import-statements',
@@ -33,7 +34,8 @@ import { StatementImportService } from '../../services/statement-import.service'
     CheckboxModule,
     InputTextModule,
     InputNumberModule,
-    DatePickerModule
+    DatePickerModule,
+    DecimalPointDirective
   ],
   templateUrl: './import-statements.page.html',
   styleUrl: './import-statements.page.scss'

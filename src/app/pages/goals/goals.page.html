@@ -123,12 +123,13 @@
 
     <label for="goal-target" class="text-sm font-medium mt-2 text-text-primary">Monto objetivo (ARS)</label>
     <p-inputnumber
+      appDecimalPoint
       inputId="goal-target"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="form.targetAmount"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       placeholder="0.00"
     />
@@ -140,12 +141,13 @@
       }
     </label>
     <p-inputnumber
+      appDecimalPoint
       inputId="goal-current"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="form.currentAmount"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       [disabled]="!!form.id"
       placeholder="0.00"
@@ -199,12 +201,13 @@
 
     <label for="contribution-amount" class="text-sm font-medium mt-2 text-text-primary">Monto (ARS)</label>
     <p-inputnumber
+      appDecimalPoint
       inputId="contribution-amount"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="contributionForm.amount"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       placeholder="0.00"
     />

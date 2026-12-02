@@ -15,6 +15,7 @@ import { BudgetService } from '../../services/budget.service';
 import { TransactionService } from '../../services/transaction.service';
 import { CategoryService } from '../../services/category.service';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 interface SavingsRowDisplay {
   categoryId: string;
@@ -31,7 +32,7 @@ const TREND_PERIODS = 6;
 @Component({
   selector: 'app-savings-plan',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, IconComponent],
+  imports: [CommonModule, FormsModule, ButtonModule, DialogModule, InputNumberModule, IconComponent, DecimalPointDirective],
   templateUrl: './savings-plan.page.html',
   styleUrl: './savings-plan.page.scss'
 })

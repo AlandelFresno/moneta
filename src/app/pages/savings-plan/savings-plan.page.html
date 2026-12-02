@@ -198,6 +198,7 @@
   <div class="flex flex-col gap-1.5">
     <label for="plan-target" class="text-sm font-medium mt-2 text-text-primary">Porcentaje a ahorrar</label>
     <p-inputnumber
+      appDecimalPoint
       inputId="plan-target"
       class="w-full"
       inputStyleClass="w-full"
@@ -215,12 +216,13 @@
       <span class="text-text-secondary font-normal">— opcional</span>
     </label>
     <p-inputnumber
+      appDecimalPoint
       inputId="plan-income"
       class="w-full"
       inputStyleClass="w-full"
       [(ngModel)]="formIncome"
       mode="decimal"
-      [minFractionDigits]="2"
+      [minFractionDigits]="0"
       [maxFractionDigits]="2"
       placeholder="Vacío = promedio de los últimos 3 períodos"
     />

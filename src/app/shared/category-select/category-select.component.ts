@@ -16,6 +16,8 @@ function normalize(text: string): string {
 })
 export class CategorySelectComponent implements ControlValueAccessor {
   @Input() set options(value: Category[]) {
+    // Parents pass a freshly filtered array on every change detection; resetting then would discard the search results.
+    if (value.length === this.allOptions.length && value.every((cat, index) => cat === this.allOptions[index])) return;
     this.allOptions = value;
     this.suggestions = value;
     this.selected = this.findById(this.currentId);
@@ -46,7 +48,7 @@ export class CategorySelectComponent implements ControlValueAccessor {
 
   search(event: AutoCompleteCompleteEvent): void {
     const query = normalize(event.query.trim());
-    this.suggestions = query ? this.allOptions.filter((cat) => normalize(cat.name).includes(query)) : this.allOptions;
+    this.suggestions = query ? this.allOptions.filter((cat) => normalize(cat.name).includes(query)) : [...this.allOptions];
   }
 
   onSelectionChange(value: Category | string | null): void {

@@ -18,6 +18,7 @@ import { TransactionService } from '../../services/transaction.service';
 import { CategoryService } from '../../services/category.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { CATEGORY_ICON_OPTIONS } from '../../core/utils/category-icons.util';
+import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.directive';
 
 interface AccountForm {
   id: string | null;
@@ -80,7 +81,8 @@ const EMPTY_RECONCILE_FORM: ReconcileForm = {
     InputNumberModule,
     SelectModule,
     DatePickerModule,
-    IconComponent
+    IconComponent,
+    DecimalPointDirective
   ],
   templateUrl: './accounts.page.html',
   styleUrl: './accounts.page.scss'
