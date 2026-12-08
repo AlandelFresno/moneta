@@ -6,7 +6,7 @@ import { Transaction } from '../core/types/transaction.types';
 import { Bill } from '../core/types/bill.types';
 import { extractLayoutLines } from '../core/utils/pdf-text-extraction.util';
 import { readFileAsText } from '../core/utils/file-download.util';
-import { isDuplicateTransaction } from '../core/utils/duplicate-transaction.util';
+import { findStatementDuplicates } from '../core/utils/duplicate-transaction.util';
 import { suggestCategoryId } from '../core/utils/category-suggestion.util';
 import { suggestBillId } from '../core/utils/bill-match.util';
 import { SantanderPdfParserService } from './santander-pdf-parser.service';
@@ -61,10 +61,13 @@ export class StatementImportService {
    * transaction history, and — for expense rows with exactly one matching active bill (same
    * category, amount within 25%) — pre-links the row to that bill. */
   annotate(result: StatementParseResult, existingTransactions: Transaction[], defaultAccountId: string, bills: Bill[] = []): ParsedStatementRow[] {
-    return result.rows.map((row) => {
-      const suggestedCategoryId = suggestCategoryId(row.name, existingTransactions);
+    const duplicates = findStatementDuplicates(result.rows, existingTransactions);
+
+    return result.rows.map((row, index) => {
+      const history = existingTransactions.filter((txn) => txn.type === row.type);
+      const suggestedCategoryId = suggestCategoryId(row.name, history);
       const categoryId = suggestedCategoryId ?? '';
-      const isDuplicate = isDuplicateTransaction(row, existingTransactions);
+      const isDuplicate = duplicates[index];
 
       return {
         ...row,
@@ -73,7 +76,7 @@ export class StatementImportService {
         suggestedCategoryId,
         billId: suggestBillId({ categoryId, amount: row.amount, type: row.type }, bills),
         isDuplicate,
-        include: !isDuplicate
+        include: !isDuplicate && row.amount > 0
       };
     });
   }
@@ -92,9 +95,9 @@ export class StatementImportService {
 
   /** Creates a real Transaction for a single row, ignoring its `include` flag, and links it to
    * a Bill payment when `billId` is set. Returns false without creating anything if the row is
-   * missing a category. Account is optional. */
+   * missing a category or an amount. Account is optional. */
   async commitOne(row: ParsedStatementRow): Promise<boolean> {
-    if (!row.categoryId) return false;
+    if (!row.categoryId || !row.amount) return false;
 
     const transaction = await lastValueFrom(
       this.transactionService.create({

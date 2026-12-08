@@ -63,4 +63,13 @@ describe('LemonPdfParserService', () => {
 
     expect(service.parseLines(lines).rows.length).toBe(0);
   });
+
+  it('leaves the amount of a dollar purchase empty and shows the dollars in the name', () => {
+    const line = 'Compra con Tarjeta Confirmada PEPPERBOX 11/06/2026 16:20 640773 5180979418 $ 8.23 $ 0.00 USD 8.23';
+
+    const [row] = service.parseLines([line]).rows;
+
+    expect(row.amount).toBe(0);
+    expect(row.name).toBe('PEPPERBOX (USD 8.23)');
+  });
 });

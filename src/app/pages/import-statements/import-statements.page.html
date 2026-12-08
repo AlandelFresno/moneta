@@ -55,6 +55,28 @@
       </div>
     </div>
 
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <span class="text-sm text-text-secondary">Completar las seleccionadas sin categoría:</span>
+      <p-select
+        class="w-48"
+        [options]="categoriesForType('expense')"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Gastos"
+        [filter]="true"
+        (onChange)="fillUncategorized('expense', $event.value)"
+      />
+      <p-select
+        class="w-48"
+        [options]="categoriesForType('income')"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Ingresos"
+        [filter]="true"
+        (onChange)="fillUncategorized('income', $event.value)"
+      />
+    </div>
+
     <div class="flex flex-col gap-3 mb-6">
       @for (row of rows; track row.rowId) {
         <div
@@ -127,11 +149,12 @@
 
             <p-select
               class="w-40 flex-shrink-0"
-              [options]="categoriesForType(row)"
+              [options]="categoriesForType(row.type)"
               optionLabel="name"
               optionValue="id"
               placeholder="Categoría"
               [(ngModel)]="row.categoryId"
+              (onChange)="onRowCategoryChange(row)"
             />
 
             <p-select

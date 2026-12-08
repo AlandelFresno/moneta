@@ -13,7 +13,8 @@ import { formatDate as formatDateDisplay } from '../../core/utils/date-display.u
 
 import { Account } from '../../core/types/account.types';
 import { Category } from '../../core/types/category.types';
-import { Transaction } from '../../core/types/transaction.types';
+import { Transaction, TransactionType } from '../../core/types/transaction.types';
+import { applyCategoryToSameName, applyCategoryToUncategorized } from '../../core/utils/statement-category.util';
 import { Bill } from '../../core/types/bill.types';
 import { ParsedStatementRow, StatementParseResult } from '../../core/types/statement-import.types';
 import { AccountService } from '../../services/account.service';
@@ -67,7 +68,7 @@ export class ImportStatementsPage implements OnInit, OnDestroy {
     combineLatest([
       this.accountService.getAll(),
       this.categoryService.getAll(),
-      this.transactionService.getAll(),
+      this.transactionService.getAllNested(),
       this.billService.getAll()
     ])
       .pipe(takeUntil(this.destroy$))
@@ -127,8 +128,16 @@ export class ImportStatementsPage implements OnInit, OnDestroy {
     }
   }
 
-  categoriesForType(row: ParsedStatementRow): Category[] {
-    return this.categories.filter((cat) => cat.type === row.type);
+  categoriesForType(type: TransactionType): Category[] {
+    return this.categories.filter((cat) => cat.type === type);
+  }
+
+  onRowCategoryChange(row: ParsedStatementRow): void {
+    applyCategoryToSameName(this.rows, row);
+  }
+
+  fillUncategorized(type: TransactionType, categoryId: string): void {
+    applyCategoryToUncategorized(this.rows, type, categoryId);
   }
 
   /** Bills are always expenses in this app's domain — nothing to link for an income row. */
@@ -141,11 +150,11 @@ export class ImportStatementsPage implements OnInit, OnDestroy {
   }
 
   get readyCount(): number {
-    return this.rows.filter((row) => row.include && row.categoryId).length;
+    return this.rows.filter((row) => row.include && row.categoryId && row.amount).length;
   }
 
   selectAllNew(): void {
-    this.rows = this.rows.map((row) => ({ ...row, include: !row.isDuplicate }));
+    this.rows = this.rows.map((row) => ({ ...row, include: !row.isDuplicate && row.amount > 0 }));
   }
 
   selectNone(): void {
@@ -158,7 +167,7 @@ export class ImportStatementsPage implements OnInit, OnDestroy {
 
   toggleType(row: ParsedStatementRow): void {
     row.type = row.type === 'income' ? 'expense' : 'income';
-    if (!this.categoriesForType(row).some((cat) => cat.id === row.categoryId)) {
+    if (!this.categoriesForType(row.type).some((cat) => cat.id === row.categoryId)) {
       row.categoryId = '';
     }
     if (row.type === 'income') {
@@ -168,11 +177,11 @@ export class ImportStatementsPage implements OnInit, OnDestroy {
 
   /** Creates just this one row's transaction, independent of its checkbox/`include` state. */
   async acceptRow(row: ParsedStatementRow): Promise<void> {
-    if (!row.categoryId) {
+    if (!row.categoryId || !row.amount) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Faltan datos',
-        detail: 'Asigná una categoría a esta fila antes de aceptarla'
+        detail: 'Asigná categoría y monto a esta fila antes de aceptarla'
       });
       return;
     }
@@ -192,12 +201,12 @@ export class ImportStatementsPage implements OnInit, OnDestroy {
   }
 
   async importSelected(): Promise<void> {
-    const missing = this.rows.some((row) => row.include && !row.categoryId);
+    const missing = this.rows.some((row) => row.include && (!row.categoryId || !row.amount));
     if (missing) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Faltan datos',
-        detail: 'Asigná una categoría a cada fila incluida antes de importar'
+        detail: 'Asigná categoría y monto a cada fila incluida antes de importar'
       });
       return;
     }
