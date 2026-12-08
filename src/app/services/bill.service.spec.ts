@@ -594,4 +594,18 @@ describe('BillService', () => {
       expect(updated.payments.map((p) => p.transactionId)).toEqual(['txn-2']);
     });
   });
+
+  it('keeps periods paid before the anchor in the history after the due date moves forward', () => {
+    const bill = makeBill({
+      dueDate: new Date(2026, 5, 10),
+      payments: [{ id: 'p1', amount: 5000, paidDate: new Date(2026, 2, 20), periodDueDate: new Date(2026, 2, 20) }]
+    });
+
+    const history = service.periodHistory(bill, new Date(2026, 5, 15));
+
+    expect(history.map((entry) => [entry.periodDueDate.getMonth(), entry.paid])).toEqual([
+      [5, false],
+      [2, true]
+    ]);
+  });
 });

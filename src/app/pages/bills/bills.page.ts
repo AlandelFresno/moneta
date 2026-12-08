@@ -131,6 +131,8 @@ export class BillsPage implements OnInit, OnDestroy {
 
   dialogVisible = false;
   form: BillForm = { ...EMPTY_FORM };
+  /** While editing, the date field shows the current period; the stored anchor is replaced only if the user picks another day. */
+  private editedDueDate: { shown: Date; anchor: Date } | null = null;
 
   payDialogVisible = false;
   payingBill: BillWithCategory | null = null;
@@ -270,6 +272,7 @@ export class BillsPage implements OnInit, OnDestroy {
   }
 
   openCreateDialog(prefill?: Partial<BillForm>): void {
+    this.editedDueDate = null;
     this.form = { ...EMPTY_FORM, dueDate: new Date(), categoryId: this.categories[0]?.id ?? '', ...prefill };
     this.dialogVisible = true;
   }
@@ -277,6 +280,8 @@ export class BillsPage implements OnInit, OnDestroy {
   openEditDialog(bill: Bill): void {
     const terminationMode: TerminationMode =
       bill.totalInstallments !== undefined ? 'installments' : bill.endDate !== undefined ? 'endDate' : 'ongoing';
+
+    this.editedDueDate = { shown: this.billService.currentPeriodDueDate(bill, new Date()), anchor: bill.dueDate };
 
     this.form = {
       id: bill.id,
@@ -286,7 +291,7 @@ export class BillsPage implements OnInit, OnDestroy {
       approxAmount: bill.approxAmount,
       items: toLineItemInputs(bill.items),
       period: bill.period,
-      dueDate: bill.dueDate,
+      dueDate: this.editedDueDate.shown,
       terminationMode,
       endDate: bill.endDate ?? null,
       totalInstallments: bill.totalInstallments ?? null,
@@ -331,6 +336,7 @@ export class BillsPage implements OnInit, OnDestroy {
       return;
     }
 
+    const keepsAnchor = this.editedDueDate?.shown.toDateString() === this.form.dueDate.toDateString();
     const items = validLineItems(this.form.items);
     const payload = {
       name: this.form.name.trim(),
@@ -339,7 +345,7 @@ export class BillsPage implements OnInit, OnDestroy {
       approxAmount: this.form.approxAmount,
       items: items.length > 0 ? items : undefined,
       period: this.form.period,
-      dueDate: this.form.dueDate,
+      dueDate: this.editedDueDate && keepsAnchor ? this.editedDueDate.anchor : this.form.dueDate,
       endDate: this.form.terminationMode === 'endDate' ? this.form.endDate! : undefined,
       totalInstallments: this.form.terminationMode === 'installments' ? this.form.totalInstallments! : undefined,
       active: this.form.active
