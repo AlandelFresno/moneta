@@ -1,0 +1,11 @@
+#!/bin/sh
+# Blocks a commit whose added lines break a blocking rule of the code standard.
+root="$(git rev-parse --show-toplevel)"
+git diff --cached -U0 | "$root/.agents/scripts/lint-diff" - --staged --pre-commit
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo
+  echo "Commit blocked by the code standard (AGENTS.md)."
+  echo "Fix the lines marked 'Blocks'. Use --no-verify only for a false positive."
+fi
+exit "$status"

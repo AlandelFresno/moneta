@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs the Moneta code standard checks over a diff. See lint_diff.py --help.
+dir="$(cd "$(dirname "$0")" && pwd)"
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 -I "$dir/lint_diff.py" "$@"
+fi
+echo "lint-diff: Python 3 not installed, check skipped." >&2
+exit 0

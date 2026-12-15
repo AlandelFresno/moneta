@@ -1,0 +1,5 @@
+# Shell and Python scripts must keep LF on every OS.
+*.sh text eol=lf
+*.py text eol=lf
+.agents/hooks/* text eol=lf
+.agents/scripts/lint-diff text eol=lf
