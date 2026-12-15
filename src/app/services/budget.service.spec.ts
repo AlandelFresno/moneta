@@ -29,6 +29,7 @@ function makeGoal(overrides: Partial<Goal> = {}): Goal {
     id: `goal-${Math.random()}`,
     name: 'Viaje',
     targetAmount: 1000,
+    openingAmount: 0,
     currentAmount: 0,
     color: '#0f0',
     icon: 'plane',
@@ -250,6 +251,43 @@ describe('BudgetService', () => {
 
     it('returns 0 for a category with no expense history', () => {
       expect(service.suggestMonthlyLimit(transactions, 'cat-unknown', 'avg3', reference)).toBe(0);
+    });
+  });
+
+  describe('suggestMonthlyLimit with a custom period', () => {
+    const reference = new Date(2026, 2, 15);
+
+    beforeEach(() => TestBed.inject(PeriodSettingsService).setStartDay(10));
+    afterEach(() => localStorage.clear());
+
+    it('totals the previous period, not the previous calendar month', () => {
+      const transactions = [
+        makeTransaction({ amount: 300, date: new Date(2026, 1, 15) }),
+        makeTransaction({ amount: 200, date: new Date(2026, 2, 5) }),
+        makeTransaction({ amount: 999, date: new Date(2026, 1, 5) })
+      ];
+
+      expect(service.suggestMonthlyLimit(transactions, 'cat-1', 'lastMonth', reference)).toBe(500);
+    });
+
+    it('honours a marked transaction that opens the period late', () => {
+      const transactions = [
+        makeTransaction({ type: 'income', categoryId: 'salary', isPeriodStart: true, date: new Date(2026, 2, 12) }),
+        makeTransaction({ amount: 300, date: new Date(2026, 1, 15) }),
+        makeTransaction({ amount: 70, date: new Date(2026, 2, 11) })
+      ];
+
+      expect(service.suggestMonthlyLimit(transactions, 'cat-1', 'lastMonth', reference)).toBe(370);
+    });
+
+    it('avgAll keeps spend that a late marker moves to the period before', () => {
+      const transactions = [
+        makeTransaction({ type: 'income', categoryId: 'salary', isPeriodStart: true, date: new Date(2026, 0, 14) }),
+        makeTransaction({ amount: 100, date: new Date(2026, 0, 12) }),
+        makeTransaction({ amount: 300, date: new Date(2026, 1, 15) })
+      ];
+
+      expect(service.suggestMonthlyLimit(transactions, 'cat-1', 'avgAll', reference)).toBe(133);
     });
   });
 

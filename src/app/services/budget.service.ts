@@ -13,7 +13,7 @@ import {
 import { Transaction } from '../core/types/transaction.types';
 import { Category } from '../core/types/category.types';
 import { Goal } from '../core/types/goal.types';
-import { periodLabelMonth, addMonths } from '../core/utils/period.util';
+import { periodLabelMonth, addMonths, periodStart, periodHistory } from '../core/utils/period.util';
 import { formatMonthLabel } from '../core/utils/date-display.util';
 import { PeriodSettingsService } from './period-settings.service';
 import { DashboardService } from './dashboard.service';
@@ -304,19 +304,20 @@ export class BudgetService {
     });
   }
 
-  /** Suggested monthly amount for one category, derived from its past expense history. */
+  /** Suggested amount for one category, derived from its expenses in past budgeting periods. */
   suggestMonthlyLimit(transactions: Transaction[], categoryId: string, method: BudgetSuggestMethod, reference: Date): number {
     const categoryExpenses = transactions.filter((t) => t.type === 'expense' && t.categoryId === categoryId);
     if (categoryExpenses.length === 0) return 0;
 
     if (method === 'avgAll') {
-      const months = this.monthlyTotalsSince(categoryExpenses, reference);
-      if (months.length === 0) return 0;
-      return Math.round(months.reduce((sum, total) => sum + total, 0) / months.length);
+      const periods = this.periodTotalsSince(categoryExpenses, transactions, reference);
+      if (periods.length === 0) return 0;
+      return Math.round(periods.reduce((sum, total) => sum + total, 0) / periods.length);
     }
 
-    const monthsBack = method === 'lastMonth' ? 1 : method === 'avg3' ? 3 : 6;
-    const totals = this.lastNMonthTotals(categoryExpenses, reference, monthsBack);
+    const periodsBack = method === 'lastMonth' ? 1 : method === 'avg3' ? 3 : 6;
+    const current = periodStart(reference, this.periodSettings.getStartDay());
+    const totals = this.periodTotals(categoryExpenses, transactions, addMonths(current, -periodsBack), reference);
 
     if (method === 'lastMonth') return Math.round(totals[totals.length - 1] ?? 0);
     if (method === 'median6') return Math.round(this.median(totals));
@@ -483,32 +484,23 @@ export class BudgetService {
     return { status: 'resolved' };
   }
 
-  /** Totals for each of the `n` calendar months preceding `reference`'s month, oldest first. */
-  private lastNMonthTotals(transactions: Transaction[], reference: Date, n: number): number[] {
-    const totals: number[] = [];
-    for (let i = n; i >= 1; i--) {
-      const start = new Date(reference.getFullYear(), reference.getMonth() - i, 1);
-      const end = new Date(reference.getFullYear(), reference.getMonth() - i + 1, 0, 23, 59, 59, 999);
-      totals.push(transactions.filter((t) => t.date >= start && t.date <= end).reduce((sum, t) => sum + t.amount, 0));
-    }
-    return totals;
+  /** Totals of `expenses` for each period from the one containing `from` up to the one before `reference`'s, oldest first. */
+  private periodTotals(expenses: Transaction[], transactions: Transaction[], from: Date, reference: Date): number[] {
+    const startDay = this.periodSettings.getStartDay();
+    const last = addMonths(periodStart(reference, startDay), -1);
+
+    return periodHistory(from, last, startDay, this.periodSettings.getStartHour(), transactions).map(({ start, end }) =>
+      expenses.filter((t) => t.date >= start && t.date <= end).reduce((sum, t) => sum + t.amount, 0)
+    );
   }
 
-  /** Totals for every calendar month from the earliest transaction's month through the month before `reference`. */
-  private monthlyTotalsSince(transactions: Transaction[], reference: Date): number[] {
-    const earliest = transactions.reduce((min, t) => (t.date < min ? t.date : min), transactions[0].date);
-    let cursor = new Date(earliest.getFullYear(), earliest.getMonth(), 1);
-    const last = new Date(reference.getFullYear(), reference.getMonth() - 1, 1);
-    if (cursor.getTime() > last.getTime()) return [];
-
-    const totals: number[] = [];
-    while (cursor.getTime() <= last.getTime()) {
-      const start = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-      const end = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0, 23, 59, 59, 999);
-      totals.push(transactions.filter((t) => t.date >= start && t.date <= end).reduce((sum, t) => sum + t.amount, 0));
-      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
-    }
-    return totals;
+  /** Totals for every period since the first one holding any of `expenses`. */
+  private periodTotalsSince(expenses: Transaction[], transactions: Transaction[], reference: Date): number[] {
+    const startDay = this.periodSettings.getStartDay();
+    const earliest = expenses.reduce((min, t) => (t.date < min ? t.date : min), expenses[0].date);
+    // A late marker can move the earliest expense into the period before its nominal one.
+    const [before, ...rest] = this.periodTotals(expenses, transactions, addMonths(periodStart(earliest, startDay), -1), reference);
+    return before ? [before, ...rest] : rest;
   }
 
   private median(values: number[]): number {
