@@ -376,8 +376,9 @@ export class BillService {
     if (period === 'monthly') {
       return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
     }
-    const weekOf = (d: Date) => Math.floor(d.getTime() / (7 * 24 * 60 * 60 * 1000));
-    return weekOf(a) === weekOf(b);
+    // Sunday to Saturday, matching how currentPeriodDueDate places the weekly due date.
+    const weekStart = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()).getTime();
+    return weekStart(a) === weekStart(b);
   }
 
   /** True once a bill's end date has passed or all its installments have been paid. */

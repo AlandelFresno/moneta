@@ -74,6 +74,20 @@ describe('BillService', () => {
     });
   });
 
+  describe('isPaidForPeriod — weekly', () => {
+    // Due on Mondays; 2026-12-14 is a Monday.
+    const paidOn = (day: number) =>
+      makeBill({ period: 'weekly', dueDate: new Date(2026, 11, 7), payments: [{ id: 'p1', paidDate: new Date(2026, 11, day), amount: 100 }] });
+
+    it('counts a payment made later in the same Sunday-to-Saturday week', () => {
+      expect(service.isPaidForPeriod(paidOn(18), new Date(2026, 11, 14))).toBeTrue();
+    });
+
+    it('does not count a payment from the previous week', () => {
+      expect(service.isPaidForPeriod(paidOn(11), new Date(2026, 11, 14))).toBeFalse();
+    });
+  });
+
   describe('isPaidForPeriod', () => {
     it('monthly: a payment anywhere in the same month counts as paid', () => {
       const bill = makeBill({
