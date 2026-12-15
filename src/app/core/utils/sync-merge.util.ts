@@ -43,7 +43,12 @@ export function mergeEntities<T extends SyncableEntity>(local: T[], remote: T[])
 }
 
 /** Hard-drops tombstones older than `maxAgeDays` so the synced payload doesn't grow forever. */
-export function purgeOldTombstones<T extends SyncableEntity>(items: T[], now: Date, maxAgeDays = 30): T[] {
+export function purgeOldTombstones<T extends SyncableEntity>(
+  items: T[],
+  now: Date,
+  maxAgeDays = 30,
+  keep: (item: T) => boolean = () => false
+): T[] {
   const cutoff = now.getTime() - maxAgeDays * 24 * 60 * 60 * 1000;
-  return items.filter((item) => !item.deletedAt || item.deletedAt.getTime() > cutoff);
+  return items.filter((item) => !item.deletedAt || item.deletedAt.getTime() > cutoff || keep(item));
 }

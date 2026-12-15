@@ -4,12 +4,14 @@ export function signedChildAmount(child: Pick<Transaction, 'amount' | 'parentEff
   return child.parentEffect === 'subtract' ? -child.amount : child.amount;
 }
 
-export function childrenOf(parentId: string, transactions: Transaction[]): Transaction[] {
+type NestedRecord = Pick<Transaction, 'id' | 'amount' | 'parentId' | 'parentEffect' | 'nestedCounting'>;
+
+export function childrenOf<T extends NestedRecord>(parentId: string, transactions: T[]): T[] {
   return transactions.filter((txn) => txn.parentId === parentId);
 }
 
 /** The parent's own amount plus its children, each added or subtracted. */
-export function netAmount(parent: Transaction, transactions: Transaction[]): number {
+export function netAmount<T extends NestedRecord>(parent: T, transactions: T[]): number {
   return childrenOf(parent.id, transactions).reduce((sum, child) => sum + signedChildAmount(child), parent.amount);
 }
 
@@ -21,9 +23,9 @@ export function nestedEffectLabel(effect: NestedEffect): string {
  * What every aggregate (balances, budgets, dashboard) should read: a 'parent'-counted family collapses into the
  * parent at its net total; a 'separate' family keeps every record, with subtracting children as negative amounts.
  */
-export function effectiveTransactions(transactions: Transaction[]): Transaction[] {
+export function effectiveTransactions<T extends NestedRecord>(transactions: T[]): T[] {
   const byId = new Map(transactions.map((txn) => [txn.id, txn]));
-  const result: Transaction[] = [];
+  const result: T[] = [];
 
   for (const txn of transactions) {
     if (txn.parentId) {

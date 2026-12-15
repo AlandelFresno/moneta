@@ -7,6 +7,7 @@ import { periodStart } from '../core/utils/period.util';
 import { SplitLine, validSplitLines } from '../core/utils/split-lines.util';
 import { LineItemInput, validLineItems, hasIncompleteLineItem } from '../core/utils/line-items.util';
 import { effectiveTransactions } from '../core/utils/transaction-nesting.util';
+import { transactionImpact } from '../core/utils/account-balance.util';
 
 export interface StoredTransaction extends Omit<Transaction, 'date' | 'createdAt' | 'updatedAt' | 'deletedAt'> {
   date: string;
@@ -380,8 +381,8 @@ export class TransactionService {
 
   /** Persists `next` and applies to account balances exactly the difference between what the old and new records contribute. */
   private commit(next: Transaction[]): void {
-    const before = this.accountImpact(this.allSubject.value);
-    const after = this.accountImpact(next);
+    const before = transactionImpact(this.allSubject.value);
+    const after = transactionImpact(next);
     this.persist(next);
     this.allSubject.next(next);
 
@@ -389,16 +390,6 @@ export class TransactionService {
       const delta = (after.get(accountId) ?? 0) - (before.get(accountId) ?? 0);
       if (delta !== 0) this.accountService.adjustBalance(accountId, delta);
     }
-  }
-
-  private accountImpact(transactions: Transaction[]): Map<string, number> {
-    const impact = new Map<string, number>();
-    for (const txn of effectiveTransactions(transactions.filter((t) => !t.deletedAt))) {
-      if (!txn.accountId) continue;
-      const signed = txn.type === 'income' ? txn.amount : -txn.amount;
-      impact.set(txn.accountId, (impact.get(txn.accountId) ?? 0) + signed);
-    }
-    return impact;
   }
 
   getTotalIncome(startDate?: Date, endDate?: Date): number {

@@ -20,11 +20,11 @@ function categoryPayload(overrides: Partial<Omit<Category, 'id' | 'createdAt' | 
   return { name: 'Almacén', type: 'expense', color: '#f00', icon: 'tag', ...overrides };
 }
 
-function accountPayload(overrides: Partial<Omit<Account, 'id' | 'createdAt' | 'updatedAt'>> = {}): Omit<Account, 'id' | 'createdAt' | 'updatedAt'> {
+function accountPayload(overrides: Partial<Omit<Account, 'id' | 'openingBalance' | 'createdAt' | 'updatedAt'>> = {}): Omit<Account, 'id' | 'openingBalance' | 'createdAt' | 'updatedAt'> {
   return { name: 'Efectivo', type: 'cash' as AccountType, balance: 1000, color: '#10b981', icon: 'wallet', ...overrides };
 }
 
-function goalPayload(overrides: Partial<Omit<Goal, 'id' | 'createdAt' | 'updatedAt'>> = {}): Omit<Goal, 'id' | 'createdAt' | 'updatedAt'> {
+function goalPayload(overrides: Partial<Omit<Goal, 'id' | 'openingAmount' | 'createdAt' | 'updatedAt'>> = {}): Omit<Goal, 'id' | 'openingAmount' | 'createdAt' | 'updatedAt'> {
   return { name: 'Viaje', targetAmount: 1000, currentAmount: 0, color: '#0f0', icon: 'plane', ...overrides };
 }
 

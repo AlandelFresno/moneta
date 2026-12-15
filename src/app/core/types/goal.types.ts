@@ -2,6 +2,9 @@ export interface Goal {
   id: string;
   name: string;
   targetAmount: number;
+  /** Saved before any recorded contribution; editing the amount by hand changes this. */
+  openingAmount: number;
+  /** `openingAmount` plus every contribution. Recomputed after a sync, never merged. */
   currentAmount: number;
   deadline?: Date;
   color: string;

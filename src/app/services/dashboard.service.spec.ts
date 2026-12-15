@@ -10,6 +10,7 @@ function account(overrides: Partial<Account>): Account {
     id: Math.random().toString(),
     name: 'Cuenta',
     type: 'cash',
+    openingBalance: 0,
     balance: 0,
     color: '#3b82f6',
     icon: 'wallet',

@@ -8,6 +8,8 @@ import { DriveSyncService } from './drive-sync.service';
 import { GoogleAuthService, GoogleAuthError } from './google-auth.service';
 import { TransactionService } from './transaction.service';
 import { CategoryService } from './category.service';
+import { AccountService } from './account.service';
+import { GoalService } from './goal.service';
 
 const FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -187,5 +189,100 @@ describe('DriveSyncService', () => {
     expect(auth.invalidateToken).toHaveBeenCalled();
     expect(thrown).toBeInstanceOf(GoogleAuthError);
     expect((thrown as GoogleAuthError).requiresReauth).toBeTrue();
+  });
+});
+
+describe('DriveSyncService goal amounts', () => {
+  const stamp = (day: number): string => new Date(2026, 11, day).toISOString();
+  const goal = { id: 'g', name: 'Viaje', targetAmount: 1000, color: '#000', icon: 'x', createdAt: stamp(1) };
+  const contribution = (id: string, amount: number) => ({
+    id, goalId: 'g', amount, date: stamp(1), description: '', createdAt: stamp(1), updatedAt: stamp(1)
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('goals', JSON.stringify([{ ...goal, openingAmount: 20, currentAmount: 120, updatedAt: stamp(1) }]));
+    localStorage.setItem('goal_contributions', JSON.stringify([contribution('phone', 100)]));
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()]
+    });
+  });
+
+  afterEach(() => localStorage.clear());
+
+  const merge = async (remoteGoal: Record<string, unknown>): Promise<number> => {
+    await TestBed.inject(DriveSyncService).importFromJson(JSON.stringify({
+      goals: [{ ...goal, updatedAt: stamp(2), ...remoteGoal }],
+      goalContributions: [contribution('web', 50)]
+    }));
+    return TestBed.inject(GoalService).getAllIncludingDeleted()[0].currentAmount;
+  };
+
+  it('keeps the contributions of both devices', async () => {
+    expect(await merge({ openingAmount: 20, currentAmount: 70 })).toBe(170);
+  });
+
+  it('opens a goal from an older backup using that backup contributions', async () => {
+    expect(await merge({ currentAmount: 70 })).toBe(170);
+  });
+});
+
+describe('DriveSyncService account balances', () => {
+  const stamp = (day: number): string => new Date(2026, 11, day).toISOString();
+
+  const expense = (id: string, amount: number) => ({
+    id, categoryId: 'cat-1', accountId: 'acc-1', type: 'expense', name: id, description: '', amount,
+    date: stamp(1), createdAt: stamp(1), updatedAt: stamp(1)
+  });
+  const account = { id: 'acc-1', name: 'Banco', type: 'bank', color: '#000', icon: 'wallet', createdAt: stamp(1) };
+
+  let service: DriveSyncService;
+  let accountService: AccountService;
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('accounts', JSON.stringify([{ ...account, openingBalance: 1000, balance: 900, updatedAt: stamp(1) }]));
+    localStorage.setItem('transactions', JSON.stringify([expense('phone', 100)]));
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()]
+    });
+    service = TestBed.inject(DriveSyncService);
+    accountService = TestBed.inject(AccountService);
+  });
+
+  afterEach(() => localStorage.clear());
+
+  const balance = (): number => accountService.getAllIncludingDeleted()[0].balance;
+
+  it('keeps the movements of both devices', async () => {
+    await service.importFromJson(JSON.stringify({
+      accounts: [{ ...account, openingBalance: 1000, balance: 950, updatedAt: stamp(2) }],
+      transactions: [expense('web', 50)]
+    }));
+
+    expect(balance()).toBe(850);
+  });
+
+  it('opens an account from an older backup using that backup movements', async () => {
+    await service.importFromJson(JSON.stringify({
+      accounts: [{ ...account, balance: 950, updatedAt: stamp(2) }],
+      transactions: [expense('web', 50)]
+    }));
+
+    expect(accountService.getAllIncludingDeleted()[0].openingBalance).toBe(1000);
+    expect(balance()).toBe(850);
+  });
+
+  it('keeps an old deleted budget that moved money into a goal', async () => {
+    const budget = {
+      id: 'b1', month: stamp(1), totalAmount: 500, allocations: [],
+      goalAllocations: [{ goalId: 'g1', accountId: 'acc-1', amount: 200, resolution: 'saved', resolvedAccountId: 'acc-1' }],
+      createdAt: new Date(2026, 0, 1).toISOString(), updatedAt: new Date(2026, 0, 2).toISOString(),
+      deletedAt: new Date(2026, 0, 2).toISOString()
+    };
+
+    await service.importFromJson(JSON.stringify({ budgets: [budget] }));
+
+    expect(balance()).toBe(700);
   });
 });

@@ -51,7 +51,7 @@ function bill(overrides: Partial<Omit<Bill, 'id' | 'payments' | 'createdAt' | 'u
   };
 }
 
-function account(overrides: Partial<Omit<Account, 'id' | 'createdAt' | 'updatedAt'>>): Omit<Account, 'id' | 'createdAt' | 'updatedAt'> {
+function account(overrides: Partial<Omit<Account, 'id' | 'openingBalance' | 'createdAt' | 'updatedAt'>>): Omit<Account, 'id' | 'openingBalance' | 'createdAt' | 'updatedAt'> {
   return {
     name: 'Efectivo',
     type: 'cash',

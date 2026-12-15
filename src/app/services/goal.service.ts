@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { Goal, GoalContribution } from '../core/types/goal.types';
+import { contributionTotals, withOpeningAmounts } from '../core/utils/goal-amount.util';
+import { roundCents } from '../core/utils/account-balance.util';
 
 export interface StoredGoal extends Omit<Goal, 'deadline' | 'createdAt' | 'updatedAt' | 'deletedAt'> {
   deadline?: string;
@@ -74,7 +76,12 @@ export class GoalService {
   private loadGoals(): Goal[] {
     const raw = localStorage.getItem(this.goalsStorageKey);
     if (!raw) return [];
-    const stored: StoredGoal[] = JSON.parse(raw);
+    let stored: StoredGoal[] = JSON.parse(raw);
+    if (stored.some((goal) => goal.openingAmount === undefined)) {
+      const contributions = localStorage.getItem(this.contributionsStorageKey);
+      stored = withOpeningAmounts(stored, contributionTotals(contributions ? JSON.parse(contributions) : []));
+      localStorage.setItem(this.goalsStorageKey, JSON.stringify(stored));
+    }
     return stored.map((goal) => toGoal(goal));
   }
 
@@ -119,10 +126,11 @@ export class GoalService {
     this.contributionsSubject.next(contributions);
   }
 
-  create(goal: Omit<Goal, 'id' | 'createdAt' | 'updatedAt'>): Observable<Goal> {
+  create(goal: Omit<Goal, 'id' | 'openingAmount' | 'createdAt' | 'updatedAt'>): Observable<Goal> {
     const now = new Date();
     const newGoal: Goal = {
       ...goal,
+      openingAmount: goal.currentAmount,
       id: this.generateId(),
       createdAt: now,
       updatedAt: now
@@ -138,8 +146,12 @@ export class GoalService {
     });
   }
 
-  update(id: string, updates: Partial<Omit<Goal, 'id' | 'createdAt'>>): Observable<void> {
-    const goals = this.goalsSubject.value.map((goal) => (goal.id === id ? { ...goal, ...updates, updatedAt: new Date() } : goal));
+  update(id: string, updates: Partial<Omit<Goal, 'id' | 'openingAmount' | 'createdAt'>>): Observable<void> {
+    const goals = this.goalsSubject.value.map((goal) => {
+      if (goal.id !== id) return goal;
+      const correction = updates.currentAmount === undefined ? 0 : updates.currentAmount - goal.currentAmount;
+      return { ...goal, ...updates, openingAmount: roundCents(goal.openingAmount + correction), updatedAt: new Date() };
+    });
     this.persistGoals(goals);
     this.goalsSubject.next(goals);
 
@@ -161,10 +173,11 @@ export class GoalService {
     });
   }
 
-  /** In-place amount adjustment, used by contribute()/deleteContribution() below. No-op if the goal doesn't exist (e.g. was deleted). */
+  /** Amount change backed by a contribution. Leaves `updatedAt` alone so it never outranks a real edit of the goal in a
+   * sync. No-op if the goal doesn't exist (e.g. was deleted). */
   adjustAmount(goalId: string, delta: number): void {
     const goals = this.goalsSubject.value.map((goal) =>
-      goal.id === goalId ? { ...goal, currentAmount: goal.currentAmount + delta, updatedAt: new Date() } : goal
+      goal.id === goalId ? { ...goal, currentAmount: roundCents(goal.currentAmount + delta) } : goal
     );
     this.persistGoals(goals);
     this.goalsSubject.next(goals);

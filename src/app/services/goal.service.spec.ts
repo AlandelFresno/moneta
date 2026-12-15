@@ -121,4 +121,41 @@ describe('GoalService', () => {
       expect(contributions.length).toBe(0);
     });
   });
+
+  describe('opening amount', () => {
+    const payload = { name: 'Viaje', targetAmount: 1000, currentAmount: 200, color: '#000', icon: 'x' };
+    const goal = () => service.getAllIncludingDeleted()[0];
+
+    it('moves with a manual edit and not with a contribution', async () => {
+      const created = await firstValueFrom(service.create(payload));
+      await firstValueFrom(service.contribute(created.id, 100, new Date(), ''));
+      await firstValueFrom(service.update(created.id, { currentAmount: 250 }));
+
+      expect(goal().openingAmount).toBe(150);
+      expect(goal().currentAmount).toBe(250);
+    });
+
+    it('does not count a contribution as an edit of the goal', async () => {
+      const created = await firstValueFrom(service.create(payload));
+      await firstValueFrom(service.contribute(created.id, 100, new Date(), ''));
+
+      expect(goal().updatedAt).toEqual(created.updatedAt);
+    });
+
+    it('opens goals stored by an earlier version, keeping their amount', () => {
+      const date = new Date(2026, 0, 1).toISOString();
+      localStorage.setItem('goals', JSON.stringify([{ ...payload, id: 'g', createdAt: date, updatedAt: date }]));
+      localStorage.setItem('goal_contributions', JSON.stringify([
+        { id: 'c', goalId: 'g', amount: 80 },
+        { id: 'gone', goalId: 'g', amount: 999, deletedAt: date }
+      ]));
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      service = TestBed.inject(GoalService);
+
+      expect(goal().openingAmount).toBe(120);
+      expect(goal().currentAmount).toBe(200);
+    });
+  });
 });
