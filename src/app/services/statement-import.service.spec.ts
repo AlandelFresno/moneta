@@ -152,8 +152,8 @@ describe('StatementImportService', () => {
       expect(all[0].name).toBe('Supermercado');
     });
 
-    it('returns false and creates nothing when categoryId is missing', async () => {
-      const created = await service.commitOne(row({ categoryId: '' }));
+    it('returns false and creates nothing when the amount is missing', async () => {
+      const created = await service.commitOne(row({ amount: 0 }));
 
       expect(created).toBeFalse();
       const transactionService = TestBed.inject(TransactionService);
@@ -192,7 +192,7 @@ describe('StatementImportService', () => {
   });
 
   describe('commit', () => {
-    it('commits only included, categorized rows and returns the count created', async () => {
+    it('commits only included rows and returns the count created', async () => {
       const rows = [
         row({ rowId: 'r1', include: true, categoryId: 'cat-1' }),
         row({ rowId: 'r2', include: false, categoryId: 'cat-1' }),
@@ -201,10 +201,10 @@ describe('StatementImportService', () => {
 
       const count = await service.commit(rows);
 
-      expect(count).toBe(1);
+      expect(count).toBe(2);
       const transactionService = TestBed.inject(TransactionService);
       const all = await firstValueFrom(transactionService.getAll());
-      expect(all.length).toBe(1);
+      expect(all.length).toBe(2);
       expect(all[0].id).toBeDefined();
     });
   });

@@ -31,7 +31,7 @@ describe('MercadoPagoCsvParserService', () => {
     const row = result.rows[0];
     expect(row.type).toBe('expense');
     expect(row.amount).toBe(5000);
-    expect(row.name).toBe('MercadoPago (available_money)');
+    expect(row.name).toBe('Pago desde MercadoPago');
   });
 
   it('parses a positive amount as income, named from business unit when payment method type is blank', () => {
@@ -80,16 +80,23 @@ describe('MercadoPagoCsvParserService', () => {
   it('ignores the INSTALLMENT placeholder in DESCRIPTION', () => {
     const lines = [`${HEADER};DESCRIPTION`, '1;credit_card;SETTLEMENT;-100.00;2026-06-18T01:17:20.000-03:00;0.00;;-100.00;0.00;;;;INSTALLMENT'];
 
-    expect(service.parseLines(lines).rows[0].name).toBe('MercadoPago (credit_card)');
+    expect(service.parseLines(lines).rows[0].name).toBe('Pago con tarjeta de crédito');
   });
 
-  it('leaves out investment returns without reporting them as errors', () => {
+  it('collects investment returns by day instead of listing them as rows', () => {
     const lines = [HEADER, '1;;SETTLEMENT;12.50;2026-06-18T01:17:20.000-03:00;0.00;;12.50;0.00;;;'];
 
     const result = service.parseLines(lines);
 
     expect(result.rows.length).toBe(0);
+    expect(result.returns?.map((day) => day.amount)).toEqual([12.5]);
     expect(result.errors.length).toBe(0);
+  });
+
+  it('names a QR payment from its external reference', () => {
+    const lines = [`${HEADER};EXTERNAL_REFERENCE`, '1;available_money;SETTLEMENT;-100.00;2026-06-18T01:17:20.000-03:00;0.00;;-100.00;0.00;;;;MP-QR-1'];
+
+    expect(service.parseLines(lines).rows[0].name).toBe('Pago con QR');
   });
 
   it('keeps a debit with neither payment method nor business unit', () => {
@@ -118,8 +125,8 @@ describe('MercadoPagoCsvParserService', () => {
     });
 
     it('ignores placeholder and empty item names', () => {
-      expect(nameFor('available_money', '-100.00', '"""Varios"""', 'Titular')).toBe('MercadoPago (available_money)');
-      expect(nameFor('available_money', '-100.00', '""""" + 3 Item adicional"', '')).toBe('MercadoPago (available_money)');
+      expect(nameFor('available_money', '-100.00', '"""Varios"""', 'Titular')).toBe('Pago desde MercadoPago');
+      expect(nameFor('available_money', '-100.00', '""""" + 3 Item adicional"', '')).toBe('Pago desde MercadoPago');
     });
 
     it('names a credit from the payer', () => {

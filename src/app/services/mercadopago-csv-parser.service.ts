@@ -2,8 +2,15 @@ import { Injectable } from '@angular/core';
 import { ParsedStatementRow, StatementParseResult } from '../core/types/statement-import.types';
 import { parseCsvLine } from '../core/utils/csv-line.util';
 import { generateStatementRowId } from '../core/utils/statement-row-id.util';
+import { ReturnDay, sumReturnsByDay } from '../core/utils/returns.util';
 
 const EXPECTED_HEADER = 'SOURCE_ID';
+
+const PAYMENT_NAMES: Record<string, string> = {
+  available_money: 'Pago desde MercadoPago',
+  credit_card: 'Pago con tarjeta de crédito',
+  debit_card: 'Pago con tarjeta de débito'
+};
 
 /** Placeholders Mercado Pago writes in SALE_DETAIL when it knows nothing about the purchase. */
 const GENERIC_SALE_DETAILS = ['varios', 'bank transfer', 'producto', 'producto sin descripción', 'default item'];
@@ -36,11 +43,13 @@ export class MercadoPagoCsvParserService {
       subUnit: header.indexOf('SUB_UNIT'),
       description: header.indexOf('DESCRIPTION'),
       saleDetail: header.indexOf('SALE_DETAIL'),
-      payerName: header.indexOf('PAYER_NAME')
+      payerName: header.indexOf('PAYER_NAME'),
+      externalReference: header.indexOf('EXTERNAL_REFERENCE')
     };
 
     const rows: ParsedStatementRow[] = [];
     const errors: string[] = [];
+    const returns: ReturnDay[] = [];
 
     for (const line of nonEmpty.slice(1)) {
       const cols = parseCsvLine(line, ';');
@@ -61,6 +70,7 @@ export class MercadoPagoCsvParserService {
       // The export has no label for investment returns: they are the only credits with neither a
       // payment method nor a business unit.
       if (transactionType === 'SETTLEMENT' && amount > 0 && !paymentMethodType && !businessUnit) {
+        returns.push({ date, amount });
         continue;
       }
 
@@ -79,6 +89,10 @@ export class MercadoPagoCsvParserService {
         name = `Recibido de ${payerName}`;
       } else if (paymentMethodType === 'bank_transfer') {
         name = 'Transferencia recibida';
+      } else if (amount < 0 && cols[idx.externalReference]?.startsWith('MP-QR')) {
+        name = 'Pago con QR';
+      } else if (amount < 0 && paymentMethodType) {
+        name = PAYMENT_NAMES[paymentMethodType] ?? 'Pago con MercadoPago';
       } else if (paymentMethodType) {
         name = `MercadoPago (${paymentMethodType})`;
       } else if (businessUnit) {
@@ -101,6 +115,6 @@ export class MercadoPagoCsvParserService {
       });
     }
 
-    return { source: 'mercadopago', rows, errors };
+    return { source: 'mercadopago', rows, errors, returns: sumReturnsByDay(returns) };
   }
 }

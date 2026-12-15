@@ -4,11 +4,17 @@ import { Transaction } from '../types/transaction.types';
  * the key because a refund can share its SOURCE_ID with the original payment. */
 const STATEMENT_REFERENCE = /^[A-Z_]+ · \d+$/;
 
+export function isStatementReference(description: string): boolean {
+  return STATEMENT_REFERENCE.test(description);
+}
+
+type Movement = Pick<Transaction, 'type' | 'name' | 'description' | 'amount' | 'date'>;
+
 /** Same statement reference, or same name + amount + calendar day. Two records carrying different
  * references are distinct movements even when everything else matches. */
 export function isDuplicateTransaction(
   candidate: Pick<Transaction, 'name' | 'description' | 'amount' | 'date'>,
-  existing: Transaction[]
+  existing: Pick<Transaction, 'name' | 'description' | 'amount' | 'date'>[]
 ): boolean {
   const hasReference = STATEMENT_REFERENCE.test(candidate.description);
 
@@ -24,13 +30,13 @@ export function isDuplicateTransaction(
  * transaction of the same type and day has its amount (to within 1, for rounded entries). Each
  * transaction covers a single row, so two equal purchases are not both dropped because one was loaded. */
 export function findStatementDuplicates(
-  rows: Pick<Transaction, 'type' | 'name' | 'description' | 'amount' | 'date'>[],
-  existing: Transaction[]
+  rows: Movement[],
+  existing: Movement[]
 ): boolean[] {
   const unclaimed = [...existing];
   const duplicates = rows.map(() => false);
 
-  const claim = (index: number, matches: (txn: Transaction) => boolean): void => {
+  const claim = (index: number, matches: (txn: Movement) => boolean): void => {
     if (duplicates[index]) return;
     const found = unclaimed.findIndex(matches);
     if (found === -1) return;

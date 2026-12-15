@@ -22,6 +22,8 @@ export interface Transaction {
   /** Set on a parent that has children. */
   nestedCounting?: NestedCounting;
   items?: LineItem[];
+  /** Kept on record (so a re-import knows it) but counted nowhere, e.g. money moved between own wallets. */
+  excluded?: boolean;
   /** Marks this transaction's exact date+time as the real start of a budgeting period, overriding the default day/hour rule for that occurrence — e.g. the salary deposit. */
   isPeriodStart?: boolean;
   createdAt: Date;

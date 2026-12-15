@@ -160,6 +160,14 @@ export class TransactionService {
     });
   }
 
+  /** Writes a record under a caller-chosen id, replacing it (and undeleting it) when it already exists. */
+  upsert(transaction: Omit<Transaction, 'createdAt' | 'updatedAt' | 'deletedAt'>): void {
+    const now = new Date();
+    const existing = this.allSubject.value.find((txn) => txn.id === transaction.id);
+    const record: Transaction = { ...transaction, createdAt: existing?.createdAt ?? now, updatedAt: now };
+    this.commit([...this.allSubject.value.filter((txn) => txn.id !== transaction.id), record]);
+  }
+
   update(id: string, updates: Partial<Omit<Transaction, 'id' | 'createdAt'>>): Observable<void> {
     const transactions = this.allSubject.value.map((txn) =>
       txn.id === id ? { ...txn, ...updates, updatedAt: new Date() } : txn
