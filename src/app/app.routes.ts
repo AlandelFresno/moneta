@@ -23,7 +23,17 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
+        data: { view: 'summary' },
         loadComponent: () => import('./pages/dashboard/dashboard.page').then((m) => m.DashboardPage)
+      },
+      {
+        path: 'analysis',
+        data: { view: 'analysis' },
+        loadComponent: () => import('./pages/dashboard/dashboard.page').then((m) => m.DashboardPage)
+      },
+      {
+        path: 'plan',
+        loadComponent: () => import('./pages/plan/plan.page').then((m) => m.PlanPage)
       },
       {
         path: 'accounts',

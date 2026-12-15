@@ -90,7 +90,7 @@
       <p class="text-sm text-text-secondary">
         {{ rows.length }} filas · {{ readyCount }} para importar. Sin categoría entran como "Sin categoría".
       </p>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <p-button label="Solo nuevas" size="small" severity="secondary" [text]="true" (onClick)="selectAllNew()" />
         <p-button label="Ninguna" size="small" severity="secondary" [text]="true" (onClick)="selectNone()" />
         <p-button label="Descartar todo" size="small" severity="danger" [text]="true" (onClick)="clearAll()" />

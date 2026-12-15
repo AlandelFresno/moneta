@@ -1,7 +1,7 @@
 <div class="p-6 md:p-8 max-w-6xl mx-auto">
   <div class="flex items-start justify-between gap-4 flex-wrap mb-7">
     <div>
-      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Inicio</h1>
+      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">{{ view === 'summary' ? 'Inicio' : 'Análisis' }}</h1>
       <p class="text-sm text-text-secondary mt-0.5">
         Resumen y análisis de tus movimientos
         @if (currentRange && currentRangeDays !== null) {
@@ -107,178 +107,125 @@
     </div>
   }
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-    <button
-      type="button"
-      class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-card border border-border-subtle text-left cursor-pointer hover:border-income/40 transition-colors duration-150"
-      (click)="newTransaction('income')"
-    >
-      <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-base text-income bg-income/15">
-        <i class="pi pi-arrow-down-left"></i>
+  @if (view === 'summary') {
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+      <button
+        type="button"
+        class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-card border border-border-subtle text-left cursor-pointer hover:border-income/40 transition-colors duration-150"
+        (click)="newTransaction('income')"
+      >
+        <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-base text-income bg-income/15">
+          <i class="pi pi-arrow-down-left"></i>
+        </div>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Ingresos</span>
+          <span class="text-xl font-semibold text-income [font-variant-numeric:tabular-nums]">
+            {{ stats.income | number: '1.2-2' }}
+          </span>
+          <span class="text-xs font-medium [font-variant-numeric:tabular-nums]" [class]="deltaClass(comparison.incomeChangePct, false)">
+            {{ formatPct(comparison.incomeChangePct) }} {{ compareLabel() }}
+          </span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-card border border-border-subtle text-left cursor-pointer hover:border-expense/40 transition-colors duration-150"
+        (click)="newTransaction('expense')"
+      >
+        <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-base text-expense bg-expense/15">
+          <i class="pi pi-arrow-up-right"></i>
+        </div>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Gastos</span>
+          <span class="text-xl font-semibold text-expense [font-variant-numeric:tabular-nums]">
+            {{ stats.expense | number: '1.2-2' }}
+          </span>
+          <span class="text-xs font-medium [font-variant-numeric:tabular-nums]" [class]="deltaClass(comparison.expenseChangePct, true)">
+            {{ formatPct(comparison.expenseChangePct) }} {{ compareLabel() }}
+          </span>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-card border border-border-subtle">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-base text-accent bg-accent/15">
+          <i class="pi pi-wallet"></i>
+        </div>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Balance</span>
+          <span
+            class="text-xl font-semibold [font-variant-numeric:tabular-nums]"
+            [class.text-expense]="stats.balance < 0"
+            [class.text-text-primary]="stats.balance >= 0"
+          >
+            {{ stats.balance | number: '1.2-2' }}
+          </span>
+          <span class="text-xs font-medium [font-variant-numeric:tabular-nums]" [class]="deltaClass(comparison.balanceChangePct, false)">
+            {{ formatPct(comparison.balanceChangePct) }} {{ compareLabel() }}
+          </span>
+        </div>
       </div>
-      <div class="flex flex-col gap-0.5 min-w-0">
-        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Ingresos</span>
-        <span class="text-xl font-semibold text-income [font-variant-numeric:tabular-nums]">
-          {{ stats.income | number: '1.2-2' }}
-        </span>
-        <span class="text-xs font-medium [font-variant-numeric:tabular-nums]" [class]="deltaClass(comparison.incomeChangePct, false)">
-          {{ formatPct(comparison.incomeChangePct) }} {{ compareLabel() }}
-        </span>
-      </div>
-    </button>
-
-    <button
-      type="button"
-      class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-card border border-border-subtle text-left cursor-pointer hover:border-expense/40 transition-colors duration-150"
-      (click)="newTransaction('expense')"
-    >
-      <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-base text-expense bg-expense/15">
-        <i class="pi pi-arrow-up-right"></i>
-      </div>
-      <div class="flex flex-col gap-0.5 min-w-0">
-        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Gastos</span>
-        <span class="text-xl font-semibold text-expense [font-variant-numeric:tabular-nums]">
-          {{ stats.expense | number: '1.2-2' }}
-        </span>
-        <span class="text-xs font-medium [font-variant-numeric:tabular-nums]" [class]="deltaClass(comparison.expenseChangePct, true)">
-          {{ formatPct(comparison.expenseChangePct) }} {{ compareLabel() }}
-        </span>
-      </div>
-    </button>
-
-    <div class="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-card border border-border-subtle">
-      <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-base text-accent bg-accent/15">
-        <i class="pi pi-wallet"></i>
-      </div>
-      <div class="flex flex-col gap-0.5 min-w-0">
-        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Balance</span>
-        <span
-          class="text-xl font-semibold [font-variant-numeric:tabular-nums]"
-          [class.text-expense]="stats.balance < 0"
-          [class.text-text-primary]="stats.balance >= 0"
-        >
-          {{ stats.balance | number: '1.2-2' }}
-        </span>
-        <span class="text-xs font-medium [font-variant-numeric:tabular-nums]" [class]="deltaClass(comparison.balanceChangePct, false)">
-          {{ formatPct(comparison.balanceChangePct) }} {{ compareLabel() }}
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-    <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Ahorro</span>
-      <span class="text-base font-semibold text-text-primary [font-variant-numeric:tabular-nums]">
-        {{ stats.savingsRate === null ? '—' : (stats.savingsRate | number: '1.0-1') + '%' }}
-      </span>
     </div>
 
-    <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Monto promedio</span>
-      <span class="text-base font-semibold text-text-primary [font-variant-numeric:tabular-nums]">
-        {{ stats.avgTransaction | number: '1.2-2' }}
-      </span>
-    </div>
-
-    <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Transacciones</span>
-      <span class="text-base font-semibold text-text-primary [font-variant-numeric:tabular-nums]">
-        {{ stats.transactionCount }}
-      </span>
-    </div>
-
-    <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Mayor gasto</span>
-      @if (stats.biggestExpense) {
-        <span class="text-base font-semibold text-expense [font-variant-numeric:tabular-nums] truncate">
-          {{ stats.biggestExpense.amount | number: '1.2-2' }}
-        </span>
-        <span class="text-xs text-text-secondary truncate">{{ stats.biggestExpense.name }}</span>
-      } @else {
-        <span class="text-base font-semibold text-text-secondary">—</span>
-      }
-    </div>
-
-    <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Mayor ingreso</span>
-      @if (stats.biggestIncome) {
-        <span class="text-base font-semibold text-income [font-variant-numeric:tabular-nums] truncate">
-          {{ stats.biggestIncome.amount | number: '1.2-2' }}
-        </span>
-        <span class="text-xs text-text-secondary truncate">{{ stats.biggestIncome.name }}</span>
-      } @else {
-        <span class="text-base font-semibold text-text-secondary">—</span>
-      }
-    </div>
-  </div>
-
-  <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
-    <h2 class="text-sm font-semibold text-text-primary mb-4">Ingresos vs. gastos</h2>
-    <div class="h-64 min-w-0">
-      <canvas #trendCanvas class="block max-w-full"></canvas>
-    </div>
-  </div>
-
-  @if (accountsEnabled) {
     <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
-      <h2 class="text-sm font-semibold text-text-primary mb-4">Patrimonio neto en el tiempo</h2>
-      <div class="h-64 min-w-0">
-        <canvas #netWorthCanvas class="block max-w-full"></canvas>
-      </div>
-    </div>
-  }
-
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
-    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <h2 class="text-sm font-semibold text-text-primary mb-4">Gastos por categoría</h2>
-      @if (hasExpenseBreakdown) {
-        <div class="min-w-0" [style.height.px]="breakdownChartHeight(expenseBreakdown.length)">
-          <canvas #expenseBreakdownCanvas class="block max-w-full"></canvas>
-        </div>
-      } @else {
-        <div class="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-secondary">
-          <i class="pi pi-chart-bar text-3xl opacity-50"></i>
-          <span>No hay gastos en este período.</span>
-        </div>
+      <h2 class="text-sm font-semibold text-text-primary mb-3">En qué se va</h2>
+      @for (entry of expenseBreakdown; track entry.categoryId) {
+        <button
+          type="button"
+          class="w-full flex flex-col gap-1.5 px-2 py-2.5 rounded-lg border-none bg-transparent cursor-pointer text-left hover:bg-surface-input"
+          (click)="openCategory(entry.categoryId)"
+        >
+          <span class="flex justify-between gap-3 text-sm">
+            <span class="font-medium text-text-primary truncate">{{ entry.categoryName }}</span>
+            <span class="font-semibold text-text-primary [font-variant-numeric:tabular-nums]">{{ entry.total | number: '1.2-2' }}</span>
+          </span>
+          <span class="h-1.5 rounded-full bg-surface-input overflow-hidden">
+            <span class="block h-full rounded-full" [style.width.%]="(entry.total / expenseBreakdown[0].total) * 100" [style.background-color]="entry.categoryColor"></span>
+          </span>
+        </button>
+      } @empty {
+        <p class="text-sm text-text-secondary py-4 text-center">No hay gastos en este período.</p>
       }
     </div>
 
-    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <h2 class="text-sm font-semibold text-text-primary mb-4">Ingresos por categoría</h2>
-      @if (hasIncomeBreakdown) {
-        <div class="min-w-0" [style.height.px]="breakdownChartHeight(incomeBreakdown.length)">
-          <canvas #incomeBreakdownCanvas class="block max-w-full"></canvas>
-        </div>
-      } @else {
-        <div class="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-secondary">
-          <i class="pi pi-chart-bar text-3xl opacity-50"></i>
-          <span>No hay ingresos en este período.</span>
-        </div>
+    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
+      <h2 class="text-sm font-semibold text-text-primary mb-3">De dónde entra</h2>
+      @for (entry of incomeBreakdown; track entry.categoryId) {
+        <button
+          type="button"
+          class="w-full flex flex-col gap-1.5 px-2 py-2.5 rounded-lg border-none bg-transparent cursor-pointer text-left hover:bg-surface-input"
+          (click)="openCategory(entry.categoryId)"
+        >
+          <span class="flex justify-between gap-3 text-sm">
+            <span class="font-medium text-text-primary truncate">{{ entry.categoryName }}</span>
+            <span class="font-semibold text-text-primary [font-variant-numeric:tabular-nums]">{{ entry.total | number: '1.2-2' }}</span>
+          </span>
+          <span class="h-1.5 rounded-full bg-surface-input overflow-hidden">
+            <span class="block h-full rounded-full" [style.width.%]="(entry.total / incomeBreakdown[0].total) * 100" [style.background-color]="entry.categoryColor"></span>
+          </span>
+        </button>
+      } @empty {
+        <p class="text-sm text-text-secondary py-4 text-center">No hay ingresos en este período.</p>
       }
     </div>
-  </div>
 
-  <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
-    <h2 class="text-sm font-semibold text-text-primary mb-4">Gastos por categoría en el tiempo</h2>
-    @if (hasCategoryTrend) {
-      <div class="h-64 min-w-0">
-        <canvas #categoryTrendCanvas class="block max-w-full"></canvas>
-      </div>
-    } @else {
-      <div class="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-secondary">
-        <i class="pi pi-chart-line text-3xl opacity-50"></i>
-        <span>No hay gastos en este período.</span>
-      </div>
-    }
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
-    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <h2 class="text-sm font-semibold text-text-primary mb-4">Gastos por día de la semana</h2>
-      <div class="h-64 min-w-0">
-        <canvas #weekdayCanvas class="block max-w-full"></canvas>
-      </div>
+    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
+      <h2 class="text-sm font-semibold text-text-primary mb-3">Dónde más gastás</h2>
+      @for (merchant of merchants; track merchant.name) {
+        <button
+          type="button"
+          class="w-full flex justify-between gap-3 px-2 py-2.5 rounded-lg border-none bg-transparent cursor-pointer text-left text-sm hover:bg-surface-input"
+          (click)="openMerchant(merchant.name)"
+        >
+          <span class="min-w-0 truncate text-text-primary">
+            {{ merchant.name }}
+            <span class="text-text-secondary">· {{ merchant.count }} {{ merchant.count === 1 ? 'vez' : 'veces' }}</span>
+          </span>
+          <span class="font-semibold text-text-primary [font-variant-numeric:tabular-nums]">{{ merchant.total | number: '1.2-2' }}</span>
+        </button>
+      } @empty {
+        <p class="text-sm text-text-secondary py-4 text-center">Todavía no hay gastos con nombre de comercio.</p>
+      }
     </div>
 
     <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
@@ -313,61 +260,177 @@
         </div>
       }
     </div>
-  </div>
+  } @else {
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+      <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Ahorro</span>
+        <span class="text-base font-semibold text-text-primary [font-variant-numeric:tabular-nums]">
+          {{ stats.savingsRate === null ? '—' : (stats.savingsRate | number: '1.0-1') + '%' }}
+        </span>
+      </div>
 
-  <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4 min-w-0 overflow-x-auto">
-    <h2 class="text-sm font-semibold text-text-primary mb-4">Mapa de gastos diarios</h2>
-    @if (heatmapWeeks.length > 0) {
-      <div class="flex gap-2 w-max">
-        <div class="flex flex-col gap-[3px] pt-[16px]">
-          @for (wd of heatmapWeekdayLabels; track $index) {
-            <span class="text-[9px] text-text-secondary h-[11px] leading-[11px]">{{ wd }}</span>
-          }
-        </div>
+      <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Monto promedio</span>
+        <span class="text-base font-semibold text-text-primary [font-variant-numeric:tabular-nums]">
+          {{ stats.avgTransaction | number: '1.2-2' }}
+        </span>
+      </div>
 
-        <div class="flex flex-col gap-1">
-          <div class="grid" [style.grid-template-columns]="'repeat(' + heatmapWeeks.length + ', 11px)'" style="column-gap: 3px">
-            @for (week of heatmapWeeks; track $index; let weekIndex = $index) {
-              <span class="text-[9px] text-text-secondary h-[11px] leading-[11px] whitespace-nowrap">
-                @for (m of heatmapMonthLabels; track m.weekIndex) {
-                  @if (m.weekIndex === weekIndex) {
-                    {{ m.label }}
-                  }
-                }
-              </span>
-            }
-          </div>
+      <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Transacciones</span>
+        <span class="text-base font-semibold text-text-primary [font-variant-numeric:tabular-nums]">
+          {{ stats.transactionCount }}
+        </span>
+      </div>
 
-          <div class="grid grid-flow-col" [style.grid-template-rows]="'repeat(7, 11px)'" style="gap: 3px">
-            @for (week of heatmapWeeks; track $index) {
-              @for (day of week; track day.date.getTime()) {
-                <div
-                  class="w-[11px] h-[11px] rounded-sm bg-expense"
-                  [class.bg-surface-input]="heatmapLevel(day) <= 0"
-                  [style.opacity]="
-                    day.isFuture ? 0 : heatmapLevel(day) === 0 ? 1 : heatmapLevel(day) === 1 ? 0.3 : heatmapLevel(day) === 2 ? 0.55 : heatmapLevel(day) === 3 ? 0.75 : 1
-                  "
-                  [title]="heatmapTooltip(day)"
-                ></div>
-              }
-            }
-          </div>
+      <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Mayor gasto</span>
+        @if (stats.biggestExpense) {
+          <span class="text-base font-semibold text-expense [font-variant-numeric:tabular-nums] truncate">
+            {{ stats.biggestExpense.amount | number: '1.2-2' }}
+          </span>
+          <span class="text-xs text-text-secondary truncate">{{ stats.biggestExpense.name }}</span>
+        } @else {
+          <span class="text-base font-semibold text-text-secondary">—</span>
+        }
+      </div>
+
+      <div class="flex flex-col gap-0.5 p-3.5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <span class="text-xs uppercase tracking-wider font-medium text-text-secondary">Mayor ingreso</span>
+        @if (stats.biggestIncome) {
+          <span class="text-base font-semibold text-income [font-variant-numeric:tabular-nums] truncate">
+            {{ stats.biggestIncome.amount | number: '1.2-2' }}
+          </span>
+          <span class="text-xs text-text-secondary truncate">{{ stats.biggestIncome.name }}</span>
+        } @else {
+          <span class="text-base font-semibold text-text-secondary">—</span>
+        }
+      </div>
+    </div>
+
+    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
+      <h2 class="text-sm font-semibold text-text-primary mb-4">Ingresos vs. gastos</h2>
+      <div class="h-64 min-w-0">
+        <canvas #trendCanvas class="block max-w-full"></canvas>
+      </div>
+    </div>
+
+    @if (accountsEnabled) {
+      <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
+        <h2 class="text-sm font-semibold text-text-primary mb-4">Patrimonio neto en el tiempo</h2>
+        <div class="h-64 min-w-0">
+          <canvas #netWorthCanvas class="block max-w-full"></canvas>
         </div>
       </div>
     }
-  </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <h2 class="text-sm font-semibold text-text-primary mb-4">Mayores ingresos</h2>
-      <ng-container *ngTemplateOutlet="txnList; context: { $implicit: topIncomes, empty: 'No hay ingresos en este período.' }" />
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+      <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <h2 class="text-sm font-semibold text-text-primary mb-4">Gastos por categoría</h2>
+        @if (hasExpenseBreakdown) {
+          <div class="min-w-0" [style.height.px]="breakdownChartHeight(expenseBreakdown.length)">
+            <canvas #expenseBreakdownCanvas class="block max-w-full"></canvas>
+          </div>
+        } @else {
+          <div class="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-secondary">
+            <i class="pi pi-chart-bar text-3xl opacity-50"></i>
+            <span>No hay gastos en este período.</span>
+          </div>
+        }
+      </div>
+
+      <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <h2 class="text-sm font-semibold text-text-primary mb-4">Ingresos por categoría</h2>
+        @if (hasIncomeBreakdown) {
+          <div class="min-w-0" [style.height.px]="breakdownChartHeight(incomeBreakdown.length)">
+            <canvas #incomeBreakdownCanvas class="block max-w-full"></canvas>
+          </div>
+        } @else {
+          <div class="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-secondary">
+            <i class="pi pi-chart-bar text-3xl opacity-50"></i>
+            <span>No hay ingresos en este período.</span>
+          </div>
+        }
+      </div>
     </div>
 
-    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
-      <h2 class="text-sm font-semibold text-text-primary mb-4">Mayores gastos</h2>
-      <ng-container *ngTemplateOutlet="txnList; context: { $implicit: topExpenses, empty: 'No hay gastos en este período.' }" />
+    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
+      <h2 class="text-sm font-semibold text-text-primary mb-4">Gastos por categoría en el tiempo</h2>
+      @if (hasCategoryTrend) {
+        <div class="h-64 min-w-0">
+          <canvas #categoryTrendCanvas class="block max-w-full"></canvas>
+        </div>
+      } @else {
+        <div class="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-secondary">
+          <i class="pi pi-chart-line text-3xl opacity-50"></i>
+          <span>No hay gastos en este período.</span>
+        </div>
+      }
     </div>
-  </div>
+
+    <div class="mb-4">
+      <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <h2 class="text-sm font-semibold text-text-primary mb-4">Gastos por día de la semana</h2>
+        <div class="h-64 min-w-0">
+          <canvas #weekdayCanvas class="block max-w-full"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4 min-w-0 overflow-x-auto">
+      <h2 class="text-sm font-semibold text-text-primary mb-4">Mapa de gastos diarios</h2>
+      @if (heatmapWeeks.length > 0) {
+        <div class="flex gap-2 w-max">
+          <div class="flex flex-col gap-[3px] pt-[16px]">
+            @for (wd of heatmapWeekdayLabels; track $index) {
+              <span class="text-[9px] text-text-secondary h-[11px] leading-[11px]">{{ wd }}</span>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="grid" [style.grid-template-columns]="'repeat(' + heatmapWeeks.length + ', 11px)'" style="column-gap: 3px">
+              @for (week of heatmapWeeks; track $index; let weekIndex = $index) {
+                <span class="text-[9px] text-text-secondary h-[11px] leading-[11px] whitespace-nowrap">
+                  @for (m of heatmapMonthLabels; track m.weekIndex) {
+                    @if (m.weekIndex === weekIndex) {
+                      {{ m.label }}
+                    }
+                  }
+                </span>
+              }
+            </div>
+
+            <div class="grid grid-flow-col" [style.grid-template-rows]="'repeat(7, 11px)'" style="gap: 3px">
+              @for (week of heatmapWeeks; track $index) {
+                @for (day of week; track day.date.getTime()) {
+                  <div
+                    class="w-[11px] h-[11px] rounded-sm bg-expense"
+                    [class.bg-surface-input]="heatmapLevel(day) <= 0"
+                    [style.opacity]="
+                      day.isFuture ? 0 : heatmapLevel(day) === 0 ? 1 : heatmapLevel(day) === 1 ? 0.3 : heatmapLevel(day) === 2 ? 0.55 : heatmapLevel(day) === 3 ? 0.75 : 1
+                    "
+                    [title]="heatmapTooltip(day)"
+                  ></div>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <h2 class="text-sm font-semibold text-text-primary mb-4">Mayores ingresos</h2>
+        <ng-container *ngTemplateOutlet="txnList; context: { $implicit: topIncomes, empty: 'No hay ingresos en este período.' }" />
+      </div>
+
+      <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">
+        <h2 class="text-sm font-semibold text-text-primary mb-4">Mayores gastos</h2>
+        <ng-container *ngTemplateOutlet="txnList; context: { $implicit: topExpenses, empty: 'No hay gastos en este período.' }" />
+      </div>
+    </div>
+  }
 
   <ng-template #txnList let-items let-empty="empty">
     @if (items.length > 0) {

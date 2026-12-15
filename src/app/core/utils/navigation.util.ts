@@ -11,14 +11,23 @@ export interface NavSection {
 }
 
 export const NAV_SECTIONS: NavSection[] = [
-  { label: 'Inicio', icon: 'home', route: '/dashboard', tabs: [] },
+  {
+    label: 'Inicio',
+    icon: 'home',
+    route: '/dashboard',
+    tabs: [
+      { label: 'Resumen', route: '/dashboard' },
+      { label: 'Análisis', route: '/analysis' }
+    ]
+  },
   { label: 'Movimientos', icon: 'list', route: '/transactions', tabs: [] },
   { label: 'Cargar', icon: 'plus-circle', route: '/import-statements', tabs: [] },
   {
     label: 'Planificar',
     icon: 'calendar',
-    route: '/budgets',
+    route: '/plan',
     tabs: [
+      { label: 'Resumen', route: '/plan' },
       { label: 'Presupuesto', route: '/budgets' },
       { label: 'Servicios', route: '/bills' },
       { label: 'Metas', route: '/goals' },

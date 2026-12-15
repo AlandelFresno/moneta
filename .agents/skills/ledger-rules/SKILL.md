@@ -43,3 +43,6 @@ Code: `services/transaction.service.ts`, `account.service.ts`, `goal.service.ts`
 
 Account UI is hidden while `ACCOUNTS_ENABLED` (`core/utils/features.ts`) is false: no account fields,
 filter, net worth or `/accounts`, and goal allocations need no account. Stored accounts are kept.
+
+Excluded records (`excluded: true`, "No contar") and their children are dropped by
+`effectiveTransactions`, so they count in no total.

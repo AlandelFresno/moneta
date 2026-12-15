@@ -1,5 +1,7 @@
 import { Component, OnInit, OnDestroy, AfterViewInit, ViewChild, ElementRef, ChangeDetectorRef, effect, inject } from '@angular/core';
 import { ACCOUNTS_ENABLED } from '../../core/utils/features';
+import { ActivatedRoute } from '@angular/router';
+import { MerchantTotal, topMerchants } from '../../core/utils/merchant.util';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -82,6 +84,8 @@ const EMPTY_COMPARISON: PeriodComparison = {
 })
 export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
   readonly accountsEnabled = inject(ACCOUNTS_ENABLED);
+  readonly view: 'summary' | 'analysis' = inject(ActivatedRoute, { optional: true })?.snapshot.data['view'] ?? 'summary';
+  merchants: MerchantTotal[] = [];
   private readonly destroy$ = new Subject<void>();
 
   @ViewChild('trendCanvas') trendCanvasRef!: ElementRef<HTMLCanvasElement>;
@@ -373,6 +377,20 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
     void this.router.navigate(['/transactions'], { queryParams: { type } });
   }
 
+  openCategory(categoryId: string): void {
+    this.openMovements({ category: categoryId });
+  }
+
+  openMerchant(name: string): void {
+    this.openMovements({ q: name });
+  }
+
+  private openMovements(filter: Record<string, string>): void {
+    if (!this.currentRange) return;
+    const { start, end } = this.currentRange;
+    void this.router.navigate(['/transactions'], { queryParams: { ...filter, from: start.toISOString(), to: end.toISOString() } });
+  }
+
   private recompute(): void {
     const reference = new Date();
     const custom =
@@ -461,6 +479,7 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
       };
     });
 
+    this.merchants = topMerchants(inRange, 8);
     this.buildHeatmap();
 
     this.cdr.detectChanges();
@@ -536,6 +555,7 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private renderTrendChart(range: DateRange): void {
+    if (!this.trendCanvasRef) return;
     const today = new Date();
     const trendRange: DateRange = { start: range.start, end: range.end > today ? today : range.end };
     const trend = this.dashboardService.trendInRange(this.scopedTransactions, trendRange);
@@ -547,6 +567,7 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
 
   /** Always whole-portfolio, ignoring the account filter — net worth is a total, not a per-account figure. */
   private renderNetWorthChart(range: DateRange): void {
+    if (!this.netWorthCanvasRef) return;
     const today = new Date();
     const trendRange: DateRange = { start: range.start, end: range.end > today ? today : range.end };
     const trend = this.dashboardService.netWorthTrendInRange(this.allTransactions, this.accounts, trendRange);
@@ -560,17 +581,18 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
     const colors = palette[this.themeService.theme()];
 
     this.expenseBreakdownChart?.destroy();
-    this.expenseBreakdownChart = this.hasExpenseBreakdown
+    this.expenseBreakdownChart = this.hasExpenseBreakdown && this.expenseBreakdownCanvasRef
       ? buildCategoryBreakdownChart(this.expenseBreakdownCanvasRef.nativeElement, this.expenseBreakdown, colors)
       : null;
 
     this.incomeBreakdownChart?.destroy();
-    this.incomeBreakdownChart = this.hasIncomeBreakdown
+    this.incomeBreakdownChart = this.hasIncomeBreakdown && this.incomeBreakdownCanvasRef
       ? buildCategoryBreakdownChart(this.incomeBreakdownCanvasRef.nativeElement, this.incomeBreakdown, colors)
       : null;
   }
 
   private renderCategoryTrendChart(range: DateRange): void {
+    if (!this.categoryTrendCanvasRef) return;
     this.categoryTrendChart?.destroy();
     if (!this.hasCategoryTrend) {
       this.categoryTrendChart = null;
@@ -586,6 +608,7 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private renderWeekdayChart(range: DateRange): void {
+    if (!this.weekdayCanvasRef) return;
     const inRange = this.matchRange(this.scopedTransactions, range, this.rangePreset === 'thisMonth' || this.rangePreset === 'periodHistory');
     const weekdaySpend = this.dashboardService.weekdaySpendInRange(inRange);
     const colors = palette[this.themeService.theme()];

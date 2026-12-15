@@ -1,6 +1,5 @@
 import { LineItem } from '../types/line-item.types';
 import { Transaction } from '../types/transaction.types';
-import { formatDate } from './date-display.util';
 import { actualPeriodStart, addMonths, periodStart } from './period.util';
 
 export interface ReturnDay {
@@ -59,7 +58,7 @@ export function mergeReturnDays(a: ReturnDay[], b: ReturnDay[]): ReturnDay[] {
 }
 
 export function returnItems(days: ReturnDay[]): LineItem[] {
-  return days.map((day) => ({ id: `${ITEM_ID_PREFIX}${dayKey(day.date)}`, name: formatDate(day.date), amount: day.amount }));
+  return days.map((day) => ({ id: `${ITEM_ID_PREFIX}${dayKey(day.date)}`, name: day.date.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }), amount: day.amount }));
 }
 
 export function storedReturnDays(transactions: Transaction[]): ReturnDay[] {
