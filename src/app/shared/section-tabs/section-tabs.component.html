@@ -1,0 +1,19 @@
+@if (navigation.section(); as section) {
+  @if (section.tabs.length > 0) {
+    <div class="flex justify-center px-4 pt-4">
+      <nav class="flex w-full sm:w-auto gap-1 p-1 overflow-x-auto rounded-xl bg-surface-card border border-border-subtle">
+        @for (tab of section.tabs; track tab.route) {
+          <a
+            [routerLink]="tab.route"
+            routerLinkActive
+            #link="routerLinkActive"
+            class="flex-1 sm:flex-none text-center px-3 sm:px-5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors duration-150"
+            [class]="link.isActive ? 'bg-accent text-white shadow-sm' : 'text-text-secondary hover:bg-surface-input hover:text-text-primary'"
+          >
+            {{ tab.label }}
+          </a>
+        }
+      </nav>
+    </div>
+  }
+}

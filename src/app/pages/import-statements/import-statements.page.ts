@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil, combineLatest } from 'rxjs';
@@ -42,6 +43,7 @@ import { DecimalPointDirective } from '../../shared/decimal-point/decimal-point.
   styleUrl: './import-statements.page.scss'
 })
 export class ImportStatementsPage implements OnInit, OnDestroy {
+  readonly accountsEnabled = inject(ACCOUNTS_ENABLED);
   private readonly destroy$ = new Subject<void>();
 
   accounts: Account[] = [];
@@ -91,7 +93,7 @@ export class ImportStatementsPage implements OnInit, OnDestroy {
     input.value = '';
     if (files.length === 0) return;
 
-    const defaultAccountId = this.accounts[0]?.id ?? '';
+    const defaultAccountId = (this.accountsEnabled && this.accounts[0]?.id) || '';
     this.isParsing = true;
     this.cdr.markForCheck();
     let totalParsedRows = 0;

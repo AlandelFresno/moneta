@@ -40,3 +40,6 @@ Code: `services/transaction.service.ts`, `account.service.ts`, `goal.service.ts`
 
 - Categories are typed `income` or `expense`. First run seeds "Salario" and "Almacén" with
   fixed ids so two devices do not duplicate them.
+
+Account UI is hidden while `ACCOUNTS_ENABLED` (`core/utils/features.ts`) is false: no account fields,
+filter, net worth or `/accounts`, and goal allocations need no account. Stored accounts are kept.

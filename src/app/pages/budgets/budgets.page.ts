@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -94,11 +95,18 @@ export class BudgetsPage implements OnInit, OnDestroy {
   resolvingRollover: PendingGoalRollover | null = null;
   rolloverForm: RolloverForm = { ...EMPTY_ROLLOVER_FORM };
 
-  readonly rolloverActionOptions: { label: string; value: GoalAllocationResolution }[] = [
-    { label: 'Dejar en la cuenta', value: 'kept' },
-    { label: 'Mover a otra cuenta', value: 'transferred' },
-    { label: 'Ahorrar en la meta', value: 'saved' }
-  ];
+  readonly accountsEnabled = inject(ACCOUNTS_ENABLED);
+
+  readonly rolloverActionOptions: { label: string; value: GoalAllocationResolution }[] = this.accountsEnabled
+    ? [
+        { label: 'Dejar en la cuenta', value: 'kept' },
+        { label: 'Mover a otra cuenta', value: 'transferred' },
+        { label: 'Ahorrar en la meta', value: 'saved' }
+      ]
+    : [
+        { label: 'No ahorrarlo', value: 'kept' },
+        { label: 'Ahorrar en la meta', value: 'saved' }
+      ];
 
   periodStartDay = 1;
   periodStartHour = 0;
@@ -293,7 +301,9 @@ export class BudgetsPage implements OnInit, OnDestroy {
     return `${this.formatMonthLabel(item.budget.month)}: ${item.allocation.amount.toLocaleString('es-AR', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
-    })} planeados para "${this.goalName(item.allocation.goalId)}" desde "${this.accountName(item.allocation.accountId)}"`;
+    })} planeados para "${this.goalName(item.allocation.goalId)}"${
+      this.accountsEnabled ? ` desde "${this.accountName(item.allocation.accountId)}"` : ''
+    }`;
   }
 
   get rolloverDestinationOptions(): Account[] {

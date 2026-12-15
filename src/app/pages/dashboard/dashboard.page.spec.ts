@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { Router } from '@angular/router';
@@ -75,7 +76,8 @@ describe('DashboardPage', () => {
     localStorage.clear();
     routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), { provide: Router, useValue: routerSpy }]
+      providers: [
+        { provide: ACCOUNTS_ENABLED, useValue: true },provideZonelessChangeDetection(), { provide: Router, useValue: routerSpy }]
     });
 
     transactionService = TestBed.inject(TransactionService);

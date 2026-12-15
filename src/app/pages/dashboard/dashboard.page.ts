@@ -1,13 +1,5 @@
-import {
-  Component,
-  OnInit,
-  OnDestroy,
-  AfterViewInit,
-  ViewChild,
-  ElementRef,
-  ChangeDetectorRef,
-  effect
-} from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, ViewChild, ElementRef, ChangeDetectorRef, effect, inject } from '@angular/core';
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -89,6 +81,7 @@ const EMPTY_COMPARISON: PeriodComparison = {
   styleUrl: './dashboard.page.scss'
 })
 export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
+  readonly accountsEnabled = inject(ACCOUNTS_ENABLED);
   private readonly destroy$ = new Subject<void>();
 
   @ViewChild('trendCanvas') trendCanvasRef!: ElementRef<HTMLCanvasElement>;
@@ -536,7 +529,7 @@ export class DashboardPage implements OnInit, AfterViewInit, OnDestroy {
   private renderCharts(): void {
     if (!this.viewReady || !this.currentRange) return;
     this.renderTrendChart(this.currentRange);
-    this.renderNetWorthChart(this.currentRange);
+    if (this.accountsEnabled) this.renderNetWorthChart(this.currentRange);
     this.renderBreakdownCharts();
     this.renderCategoryTrendChart(this.currentRange);
     this.renderWeekdayChart(this.currentRange);

@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { ACCOUNTS_ENABLED } from '../core/utils/features';
 import { BehaviorSubject, Observable, map, lastValueFrom } from 'rxjs';
 import {
   Budget,
@@ -82,6 +83,7 @@ export type RolloverResolutionOutcome = { status: 'invalid'; summary: string } |
   providedIn: 'root'
 })
 export class BudgetService {
+  private readonly accountsEnabled = inject(ACCOUNTS_ENABLED);
   private readonly storageKey = 'budgets';
   private readonly allSubject = new BehaviorSubject<Budget[]>(this.loadAll());
   readonly budgets$: Observable<Budget[]> = this.allSubject.pipe(map((budgets) => budgets.filter((budget) => !budget.deletedAt)));
@@ -261,11 +263,13 @@ export class BudgetService {
     }
 
     const includedGoals = goalRows.filter((row) => row.included);
-    if (includedGoals.some((row) => row.amount === null || row.amount <= 0 || !row.accountId)) {
+    if (includedGoals.some((row) => row.amount === null || row.amount <= 0 || (this.accountsEnabled && !row.accountId))) {
       return {
         status: 'invalid',
         summary: 'Metas incompletas',
-        detail: 'Completá cuenta de origen y un monto válido para cada meta seleccionada'
+        detail: this.accountsEnabled
+          ? 'Completá cuenta de origen y un monto válido para cada meta seleccionada'
+          : 'Completá un monto válido para cada meta seleccionada'
       };
     }
 
@@ -282,7 +286,7 @@ export class BudgetService {
     const allocations: BudgetAllocation[] = included.map((row) => ({ categoryId: row.categoryId, amount: row.amount! }));
     const goalAllocations: BudgetGoalAllocation[] = includedGoals.map((row) => ({
       goalId: row.goalId,
-      accountId: row.accountId!,
+      accountId: row.accountId ?? '',
       amount: row.amount!
     }));
 
@@ -452,10 +456,10 @@ export class BudgetService {
     const { action, sourceAccountId, destinationAccountId } = form;
     const { budget, allocation } = pending;
 
-    if (action !== 'kept' && !sourceAccountId) {
+    if (this.accountsEnabled && action !== 'kept' && !sourceAccountId) {
       return { status: 'invalid', summary: 'Elegí de qué cuenta sale el dinero' };
     }
-    if (action === 'transferred' && (!destinationAccountId || destinationAccountId === sourceAccountId)) {
+    if (action === 'transferred' && (!this.accountsEnabled || !destinationAccountId || destinationAccountId === sourceAccountId)) {
       return { status: 'invalid', summary: 'Elegí una cuenta de destino distinta' };
     }
 
@@ -467,7 +471,7 @@ export class BudgetService {
         this.accountService.transfer(sourceAccountId!, destinationAccountId!, allocation.amount, new Date(), description)
       );
     } else if (action === 'saved') {
-      this.accountService.adjustBalance(sourceAccountId!, -allocation.amount);
+      if (this.accountsEnabled) this.accountService.adjustBalance(sourceAccountId!, -allocation.amount);
       await lastValueFrom(this.goalService.contribute(allocation.goalId, allocation.amount, new Date(), description));
     }
 
@@ -476,7 +480,7 @@ export class BudgetService {
         budget.id,
         allocation.goalId,
         action,
-        action === 'kept' ? allocation.accountId : sourceAccountId!,
+        action === 'kept' || !this.accountsEnabled ? allocation.accountId : sourceAccountId!,
         action === 'transferred' ? destinationAccountId! : undefined
       )
     );

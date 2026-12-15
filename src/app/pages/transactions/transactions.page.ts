@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -118,6 +119,7 @@ const EMPTY_CATEGORY_FORM: CategoryQuickForm = {
   styleUrl: './transactions.page.scss'
 })
 export class TransactionsPage implements OnInit, OnDestroy {
+  readonly accountsEnabled = inject(ACCOUNTS_ENABLED);
   private readonly destroy$ = new Subject<void>();
   private readonly searchInput$ = new Subject<string>();
 

@@ -1,23 +1,22 @@
 <div class="min-h-screen bg-surface-page">
-  <app-sidebar
-    [open]="sidebarOpen()"
-    [collapsed]="sidebarCollapsed()"
-    (closeRequested)="sidebarOpen.set(false)"
-    (collapseToggled)="toggleCollapsed()"
-  />
+  <app-sidebar [collapsed]="sidebarCollapsed()" (collapseToggled)="toggleCollapsed()" />
 
-  <div class="md:hidden sticky top-0 z-20 flex items-center gap-3 px-4 py-3 bg-surface-card border-b border-border-subtle">
+  <div class="md:hidden sticky top-0 z-20 flex items-center justify-between gap-3 px-4 py-3 bg-surface-card border-b border-border-subtle">
+    <span class="font-semibold text-text-primary">Moneta</span>
     <button
       type="button"
-      class="w-8 h-8 flex items-center justify-center rounded-md cursor-pointer border-none bg-transparent text-text-primary hover:bg-surface-input transition-colors duration-150"
-      (click)="sidebarOpen.set(true)"
+      class="w-8 h-8 flex items-center justify-center rounded-md cursor-pointer border-none bg-transparent text-text-primary hover:bg-surface-input"
+      [title]="themeService.theme() === 'dark' ? 'Tema claro' : 'Tema oscuro'"
+      (click)="themeService.toggle()"
     >
-      <i class="pi pi-bars"></i>
+      <i class="pi" [class.pi-moon]="themeService.theme() === 'light'" [class.pi-sun]="themeService.theme() === 'dark'"></i>
     </button>
-    <span class="font-semibold text-text-primary">Moneta</span>
   </div>
 
-  <main class="flex-1 min-w-0 ml-0 transition-[margin] duration-200" [class]="sidebarCollapsed() ? 'md:ml-16' : 'md:ml-56'">
+  <main class="flex-1 min-w-0 ml-0 pb-20 md:pb-0 transition-[margin] duration-200" [class]="sidebarCollapsed() ? 'md:ml-16' : 'md:ml-56'">
+    <app-section-tabs />
     <router-outlet />
   </main>
+
+  <app-bottom-nav />
 </div>

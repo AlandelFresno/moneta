@@ -1,7 +1,7 @@
 <div class="p-6 md:p-8 max-w-6xl mx-auto">
   <div class="flex items-start justify-between gap-4 flex-wrap mb-7">
     <div>
-      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Dashboard</h1>
+      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Inicio</h1>
       <p class="text-sm text-text-secondary mt-0.5">
         Resumen y análisis de tus movimientos
         @if (currentRange && currentRangeDays !== null) {
@@ -42,7 +42,7 @@
         />
       }
 
-      @if (accounts.length > 0) {
+      @if (accountsEnabled && accounts.length > 0) {
         <p-select
           class="min-w-[10rem]"
           [options]="accounts"
@@ -220,12 +220,14 @@
     </div>
   </div>
 
-  <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
-    <h2 class="text-sm font-semibold text-text-primary mb-4">Patrimonio neto en el tiempo</h2>
-    <div class="h-64 min-w-0">
-      <canvas #netWorthCanvas class="block max-w-full"></canvas>
+  @if (accountsEnabled) {
+    <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle mb-4">
+      <h2 class="text-sm font-semibold text-text-primary mb-4">Patrimonio neto en el tiempo</h2>
+      <div class="h-64 min-w-0">
+        <canvas #netWorthCanvas class="block max-w-full"></canvas>
+      </div>
     </div>
-  </div>
+  }
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
     <div class="p-5 rounded-2xl bg-surface-card border border-border-subtle min-w-0">

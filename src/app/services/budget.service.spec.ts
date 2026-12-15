@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from '../core/utils/features';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -67,7 +68,7 @@ describe('BudgetService', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [{ provide: ACCOUNTS_ENABLED, useValue: true }, provideZonelessChangeDetection()] });
     service = TestBed.inject(BudgetService);
   });
 
@@ -160,7 +161,9 @@ describe('BudgetService', () => {
     it('persists across service instances via localStorage', async () => {
       await firstValueFrom(service.save(new Date(2026, 2, 15), 12345, []));
 
-      const fresh = new BudgetService(new PeriodSettingsService(), new DashboardService(), new AccountService(), new GoalService());
+      const fresh = TestBed.runInInjectionContext(
+        () => new BudgetService(new PeriodSettingsService(), new DashboardService(), new AccountService(), new GoalService())
+      );
       const all = await firstValueFrom(fresh.getAll());
       expect(all.some((b) => b.totalAmount === 12345)).toBeTrue();
     });
@@ -659,6 +662,24 @@ describe('BudgetService', () => {
       const allocation = all[0].goalAllocations[0];
       expect(allocation.resolution).toBe('kept');
       expect(allocation.resolvedAccountId).toBe('acc-1');
+    });
+  });
+
+  describe('with accounts disabled', () => {
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      localStorage.clear();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      service = TestBed.inject(BudgetService);
+    });
+
+    it('saves a goal allocation without an account', async () => {
+      const month = new Date(2026, 0, 1);
+      const goalRow = { goalId: 'g1', name: 'Viaje', color: '#000', icon: 'flag', included: true, amount: 100, accountId: null };
+
+      const outcome = await service.saveFromRows(month, 500, [], [goalRow]);
+
+      expect(outcome.status).toBe('saved');
     });
   });
 });

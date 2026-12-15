@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -51,7 +52,7 @@ describe('BudgetsPage', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), ConfirmationService, MessageService] });
+    TestBed.configureTestingModule({ providers: [{ provide: ACCOUNTS_ENABLED, useValue: true }, provideZonelessChangeDetection(), ConfirmationService, MessageService] });
     budgetService = TestBed.inject(BudgetService);
     categoryService = TestBed.inject(CategoryService);
     categoryService.replaceAll([]); // CategoryService seeds 2 default categories on empty storage — start each test from a clean slate

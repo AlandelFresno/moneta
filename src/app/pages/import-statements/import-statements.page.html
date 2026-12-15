@@ -22,9 +22,11 @@
         <span class="text-sm text-text-secondary">Formatos detectados: {{ lastSources.join(', ') }}</span>
       }
     </div>
-    <p class="text-xs text-text-secondary">
-      Cada fila trae la cuenta sugerida precargada — cambiala si el movimiento pertenece a otra cuenta.
-    </p>
+    @if (accountsEnabled) {
+      <p class="text-xs text-text-secondary">
+        Cada fila trae la cuenta sugerida precargada — cambiala si el movimiento pertenece a otra cuenta.
+      </p>
+    }
 
     @if (parseErrors.length > 0) {
       <div class="flex flex-col gap-1 p-3 rounded-lg bg-expense/10 border border-expense/30 text-sm text-text-primary">
@@ -157,14 +159,16 @@
               (onChange)="onRowCategoryChange(row)"
             />
 
-            <p-select
-              class="w-36 flex-shrink-0"
-              [options]="accounts"
-              optionLabel="name"
-              optionValue="id"
-              placeholder="Cuenta"
-              [(ngModel)]="row.accountId"
-            />
+            @if (accountsEnabled) {
+              <p-select
+                class="w-36 flex-shrink-0"
+                [options]="accounts"
+                optionLabel="name"
+                optionValue="id"
+                placeholder="Cuenta"
+                [(ngModel)]="row.accountId"
+              />
+            }
 
             @if (billsForRow(row).length > 0) {
               <p-select

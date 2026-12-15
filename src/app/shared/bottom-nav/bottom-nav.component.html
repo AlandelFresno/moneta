@@ -1,0 +1,13 @@
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex bg-surface-card border-t border-border-subtle pb-[env(safe-area-inset-bottom)]">
+  @for (item of sections; track item.route) {
+    <a
+      [routerLink]="item.route"
+      class="flex-1 min-w-0 flex flex-col items-center gap-1 py-2 text-[11px] font-medium"
+      [class.text-accent]="navigation.section() === item"
+      [class.text-text-secondary]="navigation.section() !== item"
+    >
+      <i class="pi pi-{{ item.icon }} text-lg"></i>
+      <span>{{ item.label }}</span>
+    </a>
+  }
+</nav>

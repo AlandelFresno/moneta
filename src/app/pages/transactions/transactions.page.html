@@ -19,7 +19,7 @@
 
   <div class="flex items-start justify-between gap-4 flex-wrap mb-7">
     <div>
-      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Transacciones</h1>
+      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Movimientos</h1>
       <p class="text-sm text-text-secondary mt-0.5">
         {{ stats.count }} {{ stats.count === 1 ? 'movimiento' : 'movimientos' }}
       </p>
@@ -640,7 +640,7 @@
       }
     }
 
-    @if (accounts.length > 0) {
+    @if (accountsEnabled && accounts.length > 0) {
       <label for="txn-account" class="text-sm font-medium mt-2 text-text-primary">Cuenta</label>
       <p-select
         class="w-full"

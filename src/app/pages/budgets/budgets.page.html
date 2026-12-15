@@ -263,7 +263,7 @@
               />
             </div>
 
-            @if (row.included) {
+            @if (row.included && accountsEnabled) {
               <p-select
                 class="w-full"
                 [options]="accounts"
@@ -300,7 +300,7 @@
         [(ngModel)]="rolloverForm.action"
       />
 
-      @if (rolloverForm.action !== 'kept') {
+      @if (accountsEnabled && rolloverForm.action !== 'kept') {
         <label for="rollover-source" class="text-sm font-medium mt-2 text-text-primary">Cuenta de origen</label>
         <p-select
           inputId="rollover-source"
