@@ -74,6 +74,20 @@ describe('BillService', () => {
     });
   });
 
+  describe('isPaidForPeriod — weekly', () => {
+    // Due on Mondays; 2026-12-14 is a Monday.
+    const paidOn = (day: number) =>
+      makeBill({ period: 'weekly', dueDate: new Date(2026, 11, 7), payments: [{ id: 'p1', paidDate: new Date(2026, 11, day), amount: 100 }] });
+
+    it('counts a payment made later in the same Sunday-to-Saturday week', () => {
+      expect(service.isPaidForPeriod(paidOn(18), new Date(2026, 11, 14))).toBeTrue();
+    });
+
+    it('does not count a payment from the previous week', () => {
+      expect(service.isPaidForPeriod(paidOn(11), new Date(2026, 11, 14))).toBeFalse();
+    });
+  });
+
   describe('isPaidForPeriod', () => {
     it('monthly: a payment anywhere in the same month counts as paid', () => {
       const bill = makeBill({
@@ -593,5 +607,19 @@ describe('BillService', () => {
       const updated = (await firstValueFrom(service.getAll())).find((b) => b.id === bill.id)!;
       expect(updated.payments.map((p) => p.transactionId)).toEqual(['txn-2']);
     });
+  });
+
+  it('keeps periods paid before the anchor in the history after the due date moves forward', () => {
+    const bill = makeBill({
+      dueDate: new Date(2026, 5, 10),
+      payments: [{ id: 'p1', amount: 5000, paidDate: new Date(2026, 2, 20), periodDueDate: new Date(2026, 2, 20) }]
+    });
+
+    const history = service.periodHistory(bill, new Date(2026, 5, 15));
+
+    expect(history.map((entry) => [entry.periodDueDate.getMonth(), entry.paid])).toEqual([
+      [5, false],
+      [2, true]
+    ]);
   });
 });

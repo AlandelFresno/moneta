@@ -7,7 +7,7 @@ const CATEGORIES: Category[] = [
 ];
 
 const GOALS: Goal[] = [
-  { id: 'goal-1', name: 'Viaje', targetAmount: 1000, currentAmount: 0, color: '#0f0', icon: 'plane', createdAt: new Date(), updatedAt: new Date() }
+  { id: 'goal-1', name: 'Viaje', targetAmount: 1000, openingAmount: 0, currentAmount: 0, color: '#0f0', icon: 'plane', createdAt: new Date(), updatedAt: new Date() }
 ];
 
 describe('BudgetProgressComponent', () => {

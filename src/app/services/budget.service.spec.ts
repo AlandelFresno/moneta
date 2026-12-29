@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from '../core/utils/features';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -29,6 +30,7 @@ function makeGoal(overrides: Partial<Goal> = {}): Goal {
     id: `goal-${Math.random()}`,
     name: 'Viaje',
     targetAmount: 1000,
+    openingAmount: 0,
     currentAmount: 0,
     color: '#0f0',
     icon: 'plane',
@@ -66,7 +68,7 @@ describe('BudgetService', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [{ provide: ACCOUNTS_ENABLED, useValue: true }, provideZonelessChangeDetection()] });
     service = TestBed.inject(BudgetService);
   });
 
@@ -159,7 +161,9 @@ describe('BudgetService', () => {
     it('persists across service instances via localStorage', async () => {
       await firstValueFrom(service.save(new Date(2026, 2, 15), 12345, []));
 
-      const fresh = new BudgetService(new PeriodSettingsService(), new DashboardService(), new AccountService(), new GoalService());
+      const fresh = TestBed.runInInjectionContext(
+        () => new BudgetService(new PeriodSettingsService(), new DashboardService(), new AccountService(), new GoalService())
+      );
       const all = await firstValueFrom(fresh.getAll());
       expect(all.some((b) => b.totalAmount === 12345)).toBeTrue();
     });
@@ -250,6 +254,43 @@ describe('BudgetService', () => {
 
     it('returns 0 for a category with no expense history', () => {
       expect(service.suggestMonthlyLimit(transactions, 'cat-unknown', 'avg3', reference)).toBe(0);
+    });
+  });
+
+  describe('suggestMonthlyLimit with a custom period', () => {
+    const reference = new Date(2026, 2, 15);
+
+    beforeEach(() => TestBed.inject(PeriodSettingsService).setStartDay(10));
+    afterEach(() => localStorage.clear());
+
+    it('totals the previous period, not the previous calendar month', () => {
+      const transactions = [
+        makeTransaction({ amount: 300, date: new Date(2026, 1, 15) }),
+        makeTransaction({ amount: 200, date: new Date(2026, 2, 5) }),
+        makeTransaction({ amount: 999, date: new Date(2026, 1, 5) })
+      ];
+
+      expect(service.suggestMonthlyLimit(transactions, 'cat-1', 'lastMonth', reference)).toBe(500);
+    });
+
+    it('honours a marked transaction that opens the period late', () => {
+      const transactions = [
+        makeTransaction({ type: 'income', categoryId: 'salary', isPeriodStart: true, date: new Date(2026, 2, 12) }),
+        makeTransaction({ amount: 300, date: new Date(2026, 1, 15) }),
+        makeTransaction({ amount: 70, date: new Date(2026, 2, 11) })
+      ];
+
+      expect(service.suggestMonthlyLimit(transactions, 'cat-1', 'lastMonth', reference)).toBe(370);
+    });
+
+    it('avgAll keeps spend that a late marker moves to the period before', () => {
+      const transactions = [
+        makeTransaction({ type: 'income', categoryId: 'salary', isPeriodStart: true, date: new Date(2026, 0, 14) }),
+        makeTransaction({ amount: 100, date: new Date(2026, 0, 12) }),
+        makeTransaction({ amount: 300, date: new Date(2026, 1, 15) })
+      ];
+
+      expect(service.suggestMonthlyLimit(transactions, 'cat-1', 'avgAll', reference)).toBe(133);
     });
   });
 
@@ -621,6 +662,24 @@ describe('BudgetService', () => {
       const allocation = all[0].goalAllocations[0];
       expect(allocation.resolution).toBe('kept');
       expect(allocation.resolvedAccountId).toBe('acc-1');
+    });
+  });
+
+  describe('with accounts disabled', () => {
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      localStorage.clear();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      service = TestBed.inject(BudgetService);
+    });
+
+    it('saves a goal allocation without an account', async () => {
+      const month = new Date(2026, 0, 1);
+      const goalRow = { goalId: 'g1', name: 'Viaje', color: '#000', icon: 'flag', included: true, amount: 100, accountId: null };
+
+      const outcome = await service.saveFromRows(month, 500, [], [goalRow]);
+
+      expect(outcome.status).toBe('saved');
     });
   });
 });

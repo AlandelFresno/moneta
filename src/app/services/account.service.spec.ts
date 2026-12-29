@@ -86,6 +86,49 @@ describe('AccountService', () => {
     });
   });
 
+  describe('opening balance', () => {
+    const payload = { name: 'Banco', type: 'bank' as const, balance: 1000, color: '#000', icon: 'wallet' };
+
+    it('starts equal to the initial balance', async () => {
+      const created = await firstValueFrom(service.create(payload));
+      expect(created.openingBalance).toBe(1000);
+    });
+
+    it('moves with a manual balance edit and not with a movement', async () => {
+      const created = await firstValueFrom(service.create(payload));
+      service.adjustBalance(created.id, -100);
+      await firstValueFrom(service.update(created.id, { balance: 950 }));
+
+      const [account] = service.getAllIncludingDeleted();
+      expect(account.balance).toBe(950);
+      expect(account.openingBalance).toBe(1050);
+    });
+
+    it('does not count a movement as an edit of the account', async () => {
+      const created = await firstValueFrom(service.create(payload));
+      service.adjustBalance(created.id, -100);
+
+      expect(service.getAllIncludingDeleted()[0].updatedAt).toEqual(created.updatedAt);
+    });
+
+    it('opens accounts stored by an earlier version, keeping their balance', () => {
+      const date = new Date(2026, 0, 1).toISOString();
+      localStorage.setItem('accounts', JSON.stringify([{ ...payload, id: 'a', balance: 700, createdAt: date, updatedAt: date }]));
+      localStorage.setItem('transactions', JSON.stringify([
+        { id: 't', accountId: 'a', type: 'expense', amount: 300 },
+        { id: 'gone', accountId: 'a', type: 'expense', amount: 999, deletedAt: date }
+      ]));
+      localStorage.setItem('account_transfers', JSON.stringify([{ fromAccountId: 'other', toAccountId: 'a', amount: 50 }]));
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      const [account] = TestBed.inject(AccountService).getAllIncludingDeleted();
+
+      expect(account.openingBalance).toBe(950);
+      expect(account.balance).toBe(700);
+    });
+  });
+
   describe('transfer / deleteTransfer', () => {
     it('debits the source account and credits the destination', async () => {
       const from = await firstValueFrom(service.create({ name: 'Efectivo', type: 'cash', balance: 1000, color: '#10b981', icon: 'wallet' }));

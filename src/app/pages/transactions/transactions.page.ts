@@ -1,4 +1,6 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
+import { isStatementReference } from '../../core/utils/duplicate-transaction.util';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -118,6 +120,7 @@ const EMPTY_CATEGORY_FORM: CategoryQuickForm = {
   styleUrl: './transactions.page.scss'
 })
 export class TransactionsPage implements OnInit, OnDestroy {
+  readonly accountsEnabled = inject(ACCOUNTS_ENABLED);
   private readonly destroy$ = new Subject<void>();
   private readonly searchInput$ = new Subject<string>();
 
@@ -171,6 +174,7 @@ export class TransactionsPage implements OnInit, OnDestroy {
   private budgetTransactions: Transaction[] = [];
 
   accounts: Account[] = [];
+  dateRange: { from: Date; to: Date } | null = null;
 
   selectedIds = new Set<string>();
   bulkRecategorizeDialogVisible = false;
@@ -203,6 +207,7 @@ export class TransactionsPage implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.readLinkedFilters();
     this.periodStartDay = this.periodSettingsService.getStartDay();
     this.periodStartHour = this.periodSettingsService.getStartHour();
 
@@ -320,6 +325,11 @@ export class TransactionsPage implements OnInit, OnDestroy {
   applyFilters(): void {
     let filtered = [...this.transactions];
 
+    if (this.dateRange) {
+      const { from, to } = this.dateRange;
+      filtered = filtered.filter((txn) => txn.date >= from && txn.date <= to);
+    }
+
     if (this.filters.type !== 'all') {
       filtered = filtered.filter((txn) => txn.type === this.filters.type);
     }
@@ -356,17 +366,42 @@ export class TransactionsPage implements OnInit, OnDestroy {
   }
 
   private calculateStats(): void {
-    this.stats.totalIncome = this.filteredTransactions
+    const counted = this.filteredTransactions.filter((txn) => !txn.excluded);
+    this.stats.totalIncome = counted
       .filter((txn) => txn.type === 'income')
       .reduce((sum, txn) => sum + this.netOf(txn), 0);
-    this.stats.totalExpense = this.filteredTransactions
+    this.stats.totalExpense = counted
       .filter((txn) => txn.type === 'expense')
       .reduce((sum, txn) => sum + this.netOf(txn), 0);
     this.stats.balance = this.stats.totalIncome - this.stats.totalExpense;
     this.stats.count = this.filteredTransactions.length;
   }
 
+  clearDateRange(): void {
+    this.dateRange = null;
+    this.applyFilters();
+  }
+
+  /** Filters handed over by a tap on the home screen. */
+  private readLinkedFilters(): void {
+    const params = this.route.snapshot.queryParamMap;
+    this.filters.categoryId = params.get('category') ?? this.filters.categoryId;
+    this.filters.searchText = params.get('q') ?? this.filters.searchText;
+    const from = params.get('from');
+    const to = params.get('to');
+    if (from && to) this.dateRange = { from: new Date(from), to: new Date(to) };
+  }
+
+  async toggleExcluded(txn: Transaction): Promise<void> {
+    await lastValueFrom(this.transactionService.update(txn.id, { excluded: !txn.excluded }));
+  }
+
+  hasReference(description: string): boolean {
+    return isStatementReference(description);
+  }
+
   clearFilters(): void {
+    this.dateRange = null;
     this.filters = { type: 'all', categoryId: 'all', searchText: '', minAmount: null, maxAmount: null };
     this.applyFilters();
   }
@@ -453,7 +488,8 @@ export class TransactionsPage implements OnInit, OnDestroy {
   }
 
   exportToCsv(): void {
-    this.csvService.exportToCsv(this.filteredTransactions, this.categories, this.bills);
+    this.csvService.exportToCsv(
+      this.filteredTransactions.filter((txn) => !txn.excluded), this.categories, this.bills);
   }
 
   async onCsvFileSelected(event: Event): Promise<void> {

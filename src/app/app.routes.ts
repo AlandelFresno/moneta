@@ -1,4 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { ACCOUNTS_ENABLED } from './core/utils/features';
 import { LayoutComponent } from './shared/layout/layout.component';
 
 export const routes: Routes = [
@@ -21,11 +23,26 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
+        data: { view: 'summary' },
         loadComponent: () => import('./pages/dashboard/dashboard.page').then((m) => m.DashboardPage)
       },
       {
+        path: 'analysis',
+        data: { view: 'analysis' },
+        loadComponent: () => import('./pages/dashboard/dashboard.page').then((m) => m.DashboardPage)
+      },
+      {
+        path: 'plan',
+        loadComponent: () => import('./pages/plan/plan.page').then((m) => m.PlanPage)
+      },
+      {
         path: 'accounts',
+        canMatch: [() => inject(ACCOUNTS_ENABLED)],
         loadComponent: () => import('./pages/accounts/accounts.page').then((m) => m.AccountsPage)
+      },
+      {
+        path: 'accounts',
+        redirectTo: 'dashboard'
       },
       {
         path: 'transactions',

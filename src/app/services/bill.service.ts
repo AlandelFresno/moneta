@@ -376,8 +376,9 @@ export class BillService {
     if (period === 'monthly') {
       return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
     }
-    const weekOf = (d: Date) => Math.floor(d.getTime() / (7 * 24 * 60 * 60 * 1000));
-    return weekOf(a) === weekOf(b);
+    // Sunday to Saturday, matching how currentPeriodDueDate places the weekly due date.
+    const weekStart = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()).getTime();
+    return weekStart(a) === weekStart(b);
   }
 
   /** True once a bill's end date has passed or all its installments have been paid. */
@@ -387,17 +388,25 @@ export class BillService {
     return false;
   }
 
-  /** Every period from the bill's anchor up to the current one (never past `endDate`), paid or not, newest first. */
+  /** Every period from the bill's anchor up to the current one (never past `endDate`), paid or not, plus periods
+   * paid before the anchor (it moves when the due date is edited), newest first. */
   periodHistory(bill: Bill, now: Date): BillHistoryEntry[] {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const anchor = new Date(bill.dueDate.getFullYear(), bill.dueDate.getMonth(), bill.dueDate.getDate());
     const entries: BillHistoryEntry[] = [];
 
+    const coveredDate = (p: BillPayment): Date => p.periodDueDate ?? p.paidDate;
+    const hasPaymentUpTo = (date: Date): boolean =>
+      bill.payments.some((p) => coveredDate(p).getTime() <= date.getTime() || this.isSamePeriod(bill.period, coveredDate(p), date));
+
     let date = this.currentPeriodDueDate(bill, now);
-    while (date.getTime() >= anchor.getTime()) {
-      const withinRange = date.getTime() <= today.getTime() && (bill.endDate === undefined || date.getTime() <= bill.endDate.getTime());
+    while (date.getTime() >= anchor.getTime() || hasPaymentUpTo(date)) {
+      const payment = bill.payments.find((p) => this.isSamePeriod(bill.period, coveredDate(p), date));
+      const withinRange =
+        date.getTime() <= today.getTime() &&
+        (bill.endDate === undefined || date.getTime() <= bill.endDate.getTime()) &&
+        (date.getTime() >= anchor.getTime() || payment !== undefined);
       if (withinRange) {
-        const payment = bill.payments.find((p) => this.isSamePeriod(bill.period, p.periodDueDate ?? p.paidDate, date));
         entries.push({
           bill,
           periodDueDate: date,

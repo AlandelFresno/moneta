@@ -50,3 +50,10 @@ src/environments/environment.ts
 src/environments/environment.prod.ts
 src-old/environments/environment.ts
 src-old/environments/environment.prod.ts
+
+# Personal agent configuration (the shared harness lives in AGENTS.md and .agents/)
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+.agents/rounds/
+__pycache__/

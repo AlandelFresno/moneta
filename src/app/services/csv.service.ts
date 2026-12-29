@@ -6,6 +6,7 @@ import { Bill, BillPeriod } from '../core/types/bill.types';
 import { CategoryService } from './category.service';
 import { BillService } from './bill.service';
 import { TransactionService } from './transaction.service';
+import { parseCsvLine } from '../core/utils/csv-line.util';
 import { isDuplicateTransaction } from '../core/utils/duplicate-transaction.util';
 
 export interface ParsedCsvRow {
@@ -99,7 +100,7 @@ export class CsvService {
 
     for (const line of lines.slice(categoriesStart + 1, sectionEnd)) {
       if (!line.trim()) continue;
-      const values = this.parseCsvLine(line);
+      const values = parseCsvLine(line);
       if (values.length < 4) continue;
 
       const [name, type, color, icon] = values;
@@ -131,7 +132,7 @@ export class CsvService {
 
     for (const line of lines.slice(billsStart + 1, sectionEnd)) {
       if (!line.trim()) continue;
-      const values = this.parseCsvLine(line);
+      const values = parseCsvLine(line);
       if (values.length < 7) continue;
 
       const [name, description, categoryName, approxAmountStr, period, dueDateStr, activeStr] = values;
@@ -176,7 +177,7 @@ export class CsvService {
     let skippedUnknownCategory = 0;
 
     for (const line of transactionLines) {
-      const values = this.parseCsvLine(line);
+      const values = parseCsvLine(line);
       if (values.length < 6) continue;
 
       const [dateStr, type, categoryName, name, amountStr, description] = values;
@@ -208,34 +209,6 @@ export class CsvService {
   private parseLocalDate(dateStr: string): Date {
     const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(year, month - 1, day);
-  }
-
-  private parseCsvLine(line: string): string[] {
-    const values: string[] = [];
-    let current = '';
-    let inQuotes = false;
-
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      const nextChar = line[i + 1];
-
-      if (char === '"') {
-        if (inQuotes && nextChar === '"') {
-          current += '"';
-          i++;
-        } else {
-          inQuotes = !inQuotes;
-        }
-      } else if (char === ',' && !inQuotes) {
-        values.push(current);
-        current = '';
-      } else {
-        current += char;
-      }
-    }
-
-    values.push(current);
-    return values;
   }
 
   private unescapeCsv(value: string): string {

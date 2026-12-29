@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from '../../core/utils/features';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { Router } from '@angular/router';
@@ -51,7 +52,7 @@ function bill(overrides: Partial<Omit<Bill, 'id' | 'payments' | 'createdAt' | 'u
   };
 }
 
-function account(overrides: Partial<Omit<Account, 'id' | 'createdAt' | 'updatedAt'>>): Omit<Account, 'id' | 'createdAt' | 'updatedAt'> {
+function account(overrides: Partial<Omit<Account, 'id' | 'openingBalance' | 'createdAt' | 'updatedAt'>>): Omit<Account, 'id' | 'openingBalance' | 'createdAt' | 'updatedAt'> {
   return {
     name: 'Efectivo',
     type: 'cash',
@@ -75,7 +76,8 @@ describe('DashboardPage', () => {
     localStorage.clear();
     routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), { provide: Router, useValue: routerSpy }]
+      providers: [
+        { provide: ACCOUNTS_ENABLED, useValue: true },provideZonelessChangeDetection(), { provide: Router, useValue: routerSpy }]
     });
 
     transactionService = TestBed.inject(TransactionService);

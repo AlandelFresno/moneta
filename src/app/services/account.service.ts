@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { Account, AccountTransfer } from '../core/types/account.types';
+import { accountMovements, roundCents, withOpeningBalances } from '../core/utils/account-balance.util';
 
 export interface StoredAccount extends Omit<Account, 'createdAt' | 'updatedAt' | 'deletedAt' | 'reconciledAt'> {
   createdAt: string;
@@ -76,8 +77,23 @@ export class AccountService {
   private loadAccounts(): Account[] {
     const raw = localStorage.getItem(this.accountsStorageKey);
     if (!raw) return [];
-    const stored: StoredAccount[] = JSON.parse(raw);
+    let stored: StoredAccount[] = JSON.parse(raw);
+    if (stored.some((account) => account.openingBalance === undefined)) {
+      const movements = accountMovements(
+        this.readStored('transactions'),
+        this.readStored(this.transfersStorageKey),
+        this.readStored('budgets')
+      );
+      stored = withOpeningBalances(stored, movements);
+      localStorage.setItem(this.accountsStorageKey, JSON.stringify(stored));
+    }
     return stored.map((account) => toAccount(account));
+  }
+
+  /** Raw records for the opening-balance migration; their services depend on this one, so they cannot be injected. */
+  private readStored<T>(key: string): T[] {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T[]) : [];
   }
 
   private loadTransfers(): AccountTransfer[] {
@@ -121,10 +137,11 @@ export class AccountService {
     this.transfersSubject.next(transfers);
   }
 
-  create(account: Omit<Account, 'id' | 'createdAt' | 'updatedAt'>): Observable<Account> {
+  create(account: Omit<Account, 'id' | 'openingBalance' | 'createdAt' | 'updatedAt'>): Observable<Account> {
     const now = new Date();
     const newAccount: Account = {
       ...account,
+      openingBalance: account.balance,
       id: this.generateId(),
       createdAt: now,
       updatedAt: now
@@ -140,10 +157,12 @@ export class AccountService {
     });
   }
 
-  update(id: string, updates: Partial<Omit<Account, 'id' | 'createdAt'>>): Observable<void> {
-    const accounts = this.accountsSubject.value.map((account) =>
-      account.id === id ? { ...account, ...updates, updatedAt: new Date() } : account
-    );
+  update(id: string, updates: Partial<Omit<Account, 'id' | 'openingBalance' | 'createdAt'>>): Observable<void> {
+    const accounts = this.accountsSubject.value.map((account) => {
+      if (account.id !== id) return account;
+      const correction = updates.balance === undefined ? 0 : updates.balance - account.balance;
+      return { ...account, ...updates, openingBalance: roundCents(account.openingBalance + correction), updatedAt: new Date() };
+    });
     this.persistAccounts(accounts);
     this.accountsSubject.next(accounts);
 
@@ -167,10 +186,11 @@ export class AccountService {
     });
   }
 
-  /** In-place balance adjustment, used by TransactionService and transfer()/deleteTransfer() below. No-op if the account doesn't exist (e.g. was deleted). */
+  /** Balance change backed by a recorded movement. Leaves `updatedAt` alone so it never outranks a real edit of the
+   * account in a sync. No-op if the account doesn't exist (e.g. was deleted). */
   adjustBalance(accountId: string, delta: number): void {
     const accounts = this.accountsSubject.value.map((account) =>
-      account.id === accountId ? { ...account, balance: account.balance + delta, updatedAt: new Date() } : account
+      account.id === accountId ? { ...account, balance: roundCents(account.balance + delta) } : account
     );
     this.persistAccounts(accounts);
     this.accountsSubject.next(accounts);

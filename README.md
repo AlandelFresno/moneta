@@ -43,16 +43,17 @@ npm run build
 
 ### Google Drive sync (opcional)
 
-`npm run build`/`npm start` corren `scripts/generate-env.mjs`, que genera `src/environments/environment.ts` a partir de env vars:
+`npm run build` corre `scripts/generate-env.mjs`, que genera `src/environments/environment.ts` a partir de env vars (`npm start` no: necesita que el archivo ya exista):
 
 ```bash
 GOOGLE_CLIENT_ID=...
 GOOGLE_API_KEY=...
+GOOGLE_WEB_CLIENT_SECRET=...
 GOOGLE_MOBILE_CLIENT_ID=...
 GOOGLE_MOBILE_CLIENT_SECRET=...
 ```
 
-Sin esas vars, el sync queda deshabilitado pero el resto de la app funciona igual.
+Si no hay ninguna variable `GOOGLE_*` y el archivo ya existe, se conserva. Sin credenciales, el sync queda deshabilitado pero el resto de la app funciona igual.
 
 ## Mobile
 

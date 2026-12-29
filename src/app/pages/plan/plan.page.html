@@ -1,0 +1,16 @@
+<div class="p-6 md:p-8 max-w-3xl mx-auto">
+  <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary mb-5">Planificar</h1>
+
+  <div class="flex flex-col gap-3">
+    @for (card of cards; track card.route) {
+      <a [routerLink]="card.route" class="flex items-center gap-4 p-4 rounded-2xl bg-surface-card border border-border-subtle hover:border-accent">
+        <span class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-accent bg-accent/15">
+          <i class="pi pi-{{ card.icon }}"></i>
+        </span>
+        <span class="flex-1 min-w-0 font-medium text-text-primary">{{ card.label }}</span>
+        <span class="text-sm text-text-secondary">{{ card.value }}</span>
+        <i class="pi pi-chevron-right text-text-secondary"></i>
+      </a>
+    }
+  </div>
+</div>

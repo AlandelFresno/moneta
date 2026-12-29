@@ -19,7 +19,7 @@
 
   <div class="flex items-start justify-between gap-4 flex-wrap mb-7">
     <div>
-      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Transacciones</h1>
+      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Movimientos</h1>
       <p class="text-sm text-text-secondary mt-0.5">
         {{ stats.count }} {{ stats.count === 1 ? 'movimiento' : 'movimientos' }}
       </p>
@@ -154,6 +154,18 @@
       placeholder="Monto máx."
     />
 
+    @if (dateRange) {
+      <button
+        type="button"
+        class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border-none cursor-pointer bg-accent/15 text-accent"
+        title="Quitar filtro de fechas"
+        (click)="clearDateRange()"
+      >
+        {{ formatDate(dateRange.from) }} – {{ formatDate(dateRange.to) }}
+        <i class="pi pi-times"></i>
+      </button>
+    }
+
     @if (filters.type !== 'all' || filters.categoryId !== 'all' || filters.searchText || filters.minAmount !== null || filters.maxAmount !== null) {
       <p-button label="Limpiar" severity="secondary" [text]="true" icon="pi pi-times" (onClick)="clearFilters()" />
     }
@@ -178,7 +190,7 @@
     </div>
   }
 
-  <div class="flex flex-col gap-2 overflow-x-auto overscroll-x-contain">
+  <div class="flex flex-col gap-2">
     @if (filteredTransactions.length === 0) {
       <div class="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-secondary">
         <i class="pi pi-inbox text-3xl opacity-50"></i>
@@ -200,7 +212,8 @@
       @for (item of group.items; track item.key) {
         <div class="flex flex-col gap-1 min-w-0">
           <div
-            class="flex items-center gap-4 px-4 py-3.5 rounded-xl bg-surface-card border transition-colors duration-150 hover:border-border-strong min-w-[42rem]"
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 rounded-xl bg-surface-card border transition-colors duration-150 hover:border-border-strong"
+            [class.opacity-60]="item.primary.excluded"
             [class.border-border-subtle]="!isGroupSelected(item)"
             [class.border-accent]="isGroupSelected(item)"
           >
@@ -223,9 +236,12 @@
               }
             </div>
 
-            <div class="flex flex-col flex-1 gap-0.5">
-              <span class="font-medium whitespace-nowrap text-text-primary flex items-center gap-1.5">
+            <div class="flex flex-col flex-1 min-w-[9rem] gap-0.5">
+              <span class="font-medium text-text-primary flex flex-wrap items-center gap-1.5 break-words">
                 {{ item.primary.name }}
+                @if (item.primary.excluded) {
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-input text-text-secondary">No cuenta</span>
+                }
                 @if (item.primary.isPeriodStart) {
                   <i class="pi pi-flag-fill text-accent text-xs" title="Inicio de período"></i>
                   @if (occurrenceFor(item.primary.date); as occ) {
@@ -234,73 +250,85 @@
                 }
               </span>
               @if (item.isSplit) {
-                <span class="text-sm whitespace-nowrap text-text-secondary">Dividida en {{ item.lines.length }} categorías</span>
-              } @else if (item.primary.description) {
-                <span class="text-sm whitespace-nowrap text-text-secondary">{{ item.primary.description }}</span>
+                <span class="text-sm text-text-secondary">Dividida en {{ item.lines.length }} categorías</span>
+              } @else if (item.primary.description && !hasReference(item.primary.description)) {
+                <span class="text-sm text-text-secondary break-words">{{ item.primary.description }}</span>
               }
               @if (!item.isSplit && item.primary.items?.length) {
-                <span class="text-xs whitespace-nowrap text-text-secondary">{{ itemNames(item.primary) }}</span>
+                <span class="text-xs text-text-secondary line-clamp-2">{{ itemNames(item.primary) }}</span>
               }
             </div>
 
-            @if (item.isSplit) {
-              <button
-                type="button"
-                class="text-xs font-medium px-2.5 py-1 rounded-full inline-flex items-center gap-1 flex-shrink-0 border-none cursor-pointer bg-accent/15 text-accent"
-                (click)="toggleExpand(item.key)"
-              >
-                {{ item.lines.length }} líneas
-                <i class="pi" [class.pi-chevron-down]="!isExpanded(item.key)" [class.pi-chevron-up]="isExpanded(item.key)"></i>
-              </button>
-            } @else {
-              @if (item.children.length > 0) {
+            <div class="flex flex-wrap items-center justify-end gap-3 ml-auto">
+              @if (item.isSplit) {
                 <button
                   type="button"
                   class="text-xs font-medium px-2.5 py-1 rounded-full inline-flex items-center gap-1 flex-shrink-0 border-none cursor-pointer bg-accent/15 text-accent"
                   (click)="toggleExpand(item.key)"
                 >
-                  {{ item.children.length }} sub
+                  {{ item.lines.length }} líneas
                   <i class="pi" [class.pi-chevron-down]="!isExpanded(item.key)" [class.pi-chevron-up]="isExpanded(item.key)"></i>
                 </button>
+              } @else {
+                @if (item.children.length > 0) {
+                  <button
+                    type="button"
+                    class="text-xs font-medium px-2.5 py-1 rounded-full inline-flex items-center gap-1 flex-shrink-0 border-none cursor-pointer bg-accent/15 text-accent"
+                    (click)="toggleExpand(item.key)"
+                  >
+                    {{ item.children.length }} sub
+                    <i class="pi" [class.pi-chevron-down]="!isExpanded(item.key)" [class.pi-chevron-up]="isExpanded(item.key)"></i>
+                  </button>
+                }
+                <span
+                  class="text-xs font-medium px-2.5 py-1 rounded-full inline-block flex-shrink-0"
+                  [style.background-color]="item.primary.categoryColor + '1a'"
+                  [style.color]="item.primary.categoryColor"
+                >
+                  {{ item.primary.categoryName }}
+                </span>
               }
-              <span
-                class="text-xs font-medium px-2.5 py-1 rounded-full inline-block flex-shrink-0"
-                [style.background-color]="item.primary.categoryColor + '1a'"
-                [style.color]="item.primary.categoryColor"
-              >
-                {{ item.primary.categoryName }}
+
+              <span class="text-sm block flex-shrink-0 text-text-secondary [font-variant-numeric:tabular-nums]">
+                {{ formatDate(item.primary.date) }}
               </span>
-            }
 
-            <span class="text-sm block flex-shrink-0 w-24 text-text-secondary [font-variant-numeric:tabular-nums]">
-              {{ formatDate(item.primary.date) }}
-            </span>
-
-            <span
-              class="font-semibold w-28 text-right flex-shrink-0 [font-variant-numeric:tabular-nums]"
-              [class.text-income]="item.primary.type === 'income'"
-              [class.text-expense]="item.primary.type === 'expense'"
-            >
-              {{ item.primary.type === 'income' ? '+' : '−' }}{{ item.totalAmount | number: '1.2-2' }}
-            </span>
-
-            <div class="flex items-center gap-1 flex-shrink-0">
-              <button
-                type="button"
-                class="w-8 h-8 flex items-center justify-center rounded-md cursor-pointer border-none bg-transparent text-text-secondary transition-colors duration-150 hover:bg-surface-input hover:text-accent"
-                title="Editar"
-                (click)="editItem(item)"
+              <span
+                class="font-semibold min-w-24 text-right flex-shrink-0 [font-variant-numeric:tabular-nums]"
+                [class.text-income]="item.primary.type === 'income'"
+                [class.text-expense]="item.primary.type === 'expense'"
               >
-                <i class="pi pi-pencil"></i>
-              </button>
-              <button
-                type="button"
-                class="w-8 h-8 flex items-center justify-center rounded-md cursor-pointer border-none bg-transparent text-text-secondary transition-colors duration-150 hover:bg-surface-input hover:text-expense"
-                title="Eliminar"
-                (click)="deleteItem(item)"
-              >
-                <i class="pi pi-trash"></i>
-              </button>
+                {{ item.primary.type === 'income' ? '+' : '−' }}{{ item.totalAmount | number: '1.2-2' }}
+              </span>
+
+              <div class="flex items-center gap-1 flex-shrink-0">
+                @if (!item.isSplit) {
+                  <button
+                    type="button"
+                    class="w-8 h-8 flex items-center justify-center rounded-md cursor-pointer border-none bg-transparent text-text-secondary transition-colors duration-150 hover:bg-surface-input hover:text-accent"
+                    [title]="item.primary.excluded ? 'Volver a contar' : 'No contar'"
+                    (click)="toggleExcluded(item.primary)"
+                  >
+                    <i class="pi" [class.pi-eye]="!item.primary.excluded" [class.pi-eye-slash]="item.primary.excluded"></i>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="w-8 h-8 flex items-center justify-center rounded-md cursor-pointer border-none bg-transparent text-text-secondary transition-colors duration-150 hover:bg-surface-input hover:text-accent"
+                  title="Editar"
+                  (click)="editItem(item)"
+                >
+                  <i class="pi pi-pencil"></i>
+                </button>
+                <button
+                  type="button"
+                  class="w-8 h-8 flex items-center justify-center rounded-md cursor-pointer border-none bg-transparent text-text-secondary transition-colors duration-150 hover:bg-surface-input hover:text-expense"
+                  title="Eliminar"
+                  (click)="deleteItem(item)"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -640,7 +668,7 @@
       }
     }
 
-    @if (accounts.length > 0) {
+    @if (accountsEnabled && accounts.length > 0) {
       <label for="txn-account" class="text-sm font-medium mt-2 text-text-primary">Cuenta</label>
       <p-select
         class="w-full"

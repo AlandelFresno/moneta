@@ -1,13 +1,60 @@
 <div class="p-6 md:p-8 max-w-5xl mx-auto">
   <div class="flex items-start justify-between gap-4 flex-wrap mb-7">
     <div>
-      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Importar extractos</h1>
-      <p class="text-sm text-text-secondary mt-0.5">Santander, Lemon Card o MercadoPago — revisá antes de crear las transacciones</p>
+      <h1 class="text-[1.75rem] font-semibold tracking-tight text-text-primary">Cargar</h1>
+      <p class="text-sm text-text-secondary mt-0.5">Subí tus resúmenes o anotá un gasto a mano</p>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-3 p-5 rounded-xl bg-surface-card border border-border-subtle mb-4">
+    <h2 class="text-sm font-semibold text-text-primary">Anotar a mano</h2>
+    <div class="flex gap-1 p-1 rounded-lg bg-surface-input w-fit">
+      @for (option of quickTypes; track option.value) {
+        <button
+          type="button"
+          class="px-4 py-1.5 rounded-md text-sm font-semibold cursor-pointer border-none"
+          [class]="quick.type === option.value ? 'bg-accent text-white' : 'bg-transparent text-text-secondary'"
+          (click)="setQuickType(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <p-inputnumber
+        appDecimalPoint
+        class="w-36"
+        inputStyleClass="w-full"
+        [(ngModel)]="quick.amount"
+        mode="decimal"
+        [minFractionDigits]="0"
+        [maxFractionDigits]="2"
+        [min]="0"
+        placeholder="Monto"
+      />
+      <p-select
+        class="w-48"
+        [options]="categoriesForType(quick.type)"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Categoría"
+        [filter]="true"
+        [(ngModel)]="quick.categoryId"
+      />
+      <input
+        type="text"
+        class="flex-1 min-w-[10rem] px-3 py-2 rounded-lg border border-border-subtle bg-surface-input text-text-primary text-sm"
+        placeholder="Detalle (opcional)"
+        [(ngModel)]="quick.name"
+        (keyup.enter)="saveQuickEntry()"
+      />
+      <p-button label="Guardar" icon="pi pi-check" (onClick)="saveQuickEntry()" />
     </div>
   </div>
 
   <div class="flex flex-col gap-4 p-5 rounded-xl bg-surface-card border border-border-subtle mb-6">
-    <div class="flex items-center gap-3">
+    <h2 class="text-sm font-semibold text-text-primary">Subir resúmenes (MercadoPago, Santander, Lemon)</h2>
+    <div class="flex items-center gap-3 flex-wrap">
       <input #fileInput type="file" accept=".csv,.pdf" multiple hidden (change)="onFilesSelected($event)" />
       <p-button
         label="Elegir archivos"
@@ -22,9 +69,11 @@
         <span class="text-sm text-text-secondary">Formatos detectados: {{ lastSources.join(', ') }}</span>
       }
     </div>
-    <p class="text-xs text-text-secondary">
-      Cada fila trae la cuenta sugerida precargada — cambiala si el movimiento pertenece a otra cuenta.
-    </p>
+    @if (accountsEnabled) {
+      <p class="text-xs text-text-secondary">
+        Cada fila trae la cuenta sugerida precargada — cambiala si el movimiento pertenece a otra cuenta.
+      </p>
+    }
 
     @if (parseErrors.length > 0) {
       <div class="flex flex-col gap-1 p-3 rounded-lg bg-expense/10 border border-expense/30 text-sm text-text-primary">
@@ -39,20 +88,42 @@
   @if (rows.length > 0) {
     <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
       <p class="text-sm text-text-secondary">
-        {{ rows.length }} filas · {{ includedCount }} seleccionadas · {{ readyCount }} listas para importar
+        {{ rows.length }} filas · {{ readyCount }} para importar. Sin categoría entran como "Sin categoría".
       </p>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <p-button label="Solo nuevas" size="small" severity="secondary" [text]="true" (onClick)="selectAllNew()" />
         <p-button label="Ninguna" size="small" severity="secondary" [text]="true" (onClick)="selectNone()" />
         <p-button label="Descartar todo" size="small" severity="danger" [text]="true" (onClick)="clearAll()" />
         <p-button
-          label="Importar {{ readyCount }} transacciones"
+          label="Importar {{ readyCount }}"
           icon="pi pi-check"
           size="small"
           [disabled]="readyCount === 0"
           (onClick)="importSelected()"
         />
       </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <span class="text-sm text-text-secondary">Completar las seleccionadas sin categoría:</span>
+      <p-select
+        class="w-48"
+        [options]="categoriesForType('expense')"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Gastos"
+        [filter]="true"
+        (onChange)="fillUncategorized('expense', $event.value)"
+      />
+      <p-select
+        class="w-48"
+        [options]="categoriesForType('income')"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Ingresos"
+        [filter]="true"
+        (onChange)="fillUncategorized('income', $event.value)"
+      />
     </div>
 
     <div class="flex flex-col gap-3 mb-6">
@@ -79,6 +150,20 @@
               class="flex-1 min-w-[8rem] px-3 py-2 rounded-lg border border-border-subtle bg-surface-input text-text-primary text-sm"
               [(ngModel)]="row.name"
             />
+
+            @if (row.returnDays) {
+              <span class="text-xs text-text-secondary whitespace-nowrap">{{ row.returnDays.length }} días</span>
+            } @else {
+              <button
+                type="button"
+                class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer border whitespace-nowrap"
+                [class]="row.excluded ? 'bg-accent text-white border-accent' : 'bg-transparent text-text-secondary border-border-strong'"
+                title="Plata tuya que se mueve: no suma como ingreso ni gasto"
+                (click)="toggleExcluded(row)"
+              >
+                No contar
+              </button>
+            }
 
             @if (row.isDuplicate) {
               <span class="text-xs px-2 py-0.5 rounded-full bg-expense/15 text-expense whitespace-nowrap flex-shrink-0">Duplicado</span>
@@ -123,25 +208,29 @@
               [minFractionDigits]="0"
               [maxFractionDigits]="2"
               [min]="0"
+              [disabled]="!!row.returnDays"
             />
 
             <p-select
               class="w-40 flex-shrink-0"
-              [options]="categoriesForType(row)"
+              [options]="categoriesForType(row.type)"
               optionLabel="name"
               optionValue="id"
               placeholder="Categoría"
               [(ngModel)]="row.categoryId"
+              (onChange)="onRowCategoryChange(row)"
             />
 
-            <p-select
-              class="w-36 flex-shrink-0"
-              [options]="accounts"
-              optionLabel="name"
-              optionValue="id"
-              placeholder="Cuenta"
-              [(ngModel)]="row.accountId"
-            />
+            @if (accountsEnabled) {
+              <p-select
+                class="w-36 flex-shrink-0"
+                [options]="accounts"
+                optionLabel="name"
+                optionValue="id"
+                placeholder="Cuenta"
+                [(ngModel)]="row.accountId"
+              />
+            }
 
             @if (billsForRow(row).length > 0) {
               <p-select
@@ -156,12 +245,14 @@
             }
           </div>
 
-          <input
-            type="text"
-            class="w-full mt-3 px-3 py-1.5 rounded-lg border border-border-subtle bg-surface-input text-text-secondary text-xs"
-            placeholder="Descripción"
-            [(ngModel)]="row.description"
-          />
+          @if (!row.returnDays && !hasReference(row)) {
+            <input
+              type="text"
+              class="w-full mt-3 px-3 py-1.5 rounded-lg border border-border-subtle bg-surface-input text-text-secondary text-xs"
+              placeholder="Descripción"
+              [(ngModel)]="row.description"
+            />
+          }
         </div>
       }
     </div>

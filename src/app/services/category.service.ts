@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { Category, CategoryType } from '../core/types/category.types';
+import { SystemCategory } from '../core/utils/system-categories.util';
 
 export interface StoredCategory extends Omit<Category, 'createdAt' | 'updatedAt' | 'deletedAt'> {
   createdAt: string;
@@ -98,6 +99,19 @@ export class CategoryService {
       subscriber.next(newCategory);
       subscriber.complete();
     });
+  }
+
+  /** Returns the fixed category, creating it (or bringing it back after a delete) when missing. */
+  ensure(seed: SystemCategory): Category {
+    const existing = this.allSubject.value.find((cat) => cat.id === seed.id);
+    if (existing && !existing.deletedAt) return existing;
+
+    const now = new Date();
+    const category: Category = { ...seed, createdAt: existing?.createdAt ?? now, updatedAt: now };
+    const categories = [...this.allSubject.value.filter((cat) => cat.id !== seed.id), category];
+    this.persist(categories);
+    this.allSubject.next(categories);
+    return category;
   }
 
   update(id: string, updates: Partial<Omit<Category, 'id' | 'createdAt'>>): Observable<void> {

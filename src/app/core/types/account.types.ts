@@ -4,6 +4,9 @@ export interface Account {
   id: string;
   name: string;
   type: AccountType;
+  /** Balance before any recorded movement; editing the balance by hand changes this. */
+  openingBalance: number;
+  /** `openingBalance` plus every movement. Recomputed after a sync, never merged. */
   balance: number;
   color: string;
   icon: string;

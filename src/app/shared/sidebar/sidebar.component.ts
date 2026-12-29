@@ -1,30 +1,24 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectorRef } from '@angular/core';
-import { RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectorRef, inject } from '@angular/core';
+import { RouterLink, Router, NavigationEnd } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Subject, takeUntil, filter } from 'rxjs';
+import { NAV_SECTIONS } from '../../core/utils/navigation.util';
+import { NavigationService } from '../../services/navigation.service';
 import { ThemeService } from '../../services/theme.service';
 import { GoogleAuthService } from '../../services/google-auth.service';
 import { DriveSyncService } from '../../services/drive-sync.service';
-
-interface MenuItem {
-  label: string;
-  icon: string;
-  route: string;
-}
 
 type SyncStatusColor = 'grey' | 'amber' | 'green';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, ButtonModule],
+  imports: [RouterLink, ButtonModule],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent implements OnInit, OnDestroy {
-  @Input() open = false;
   @Input() collapsed = false;
-  @Output() closeRequested = new EventEmitter<void>();
   @Output() collapseToggled = new EventEmitter<void>();
 
   private readonly destroy$ = new Subject<void>();
@@ -32,19 +26,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   signedIn = false;
   lastSyncedAt: Date | null = null;
 
-  readonly menuItems: MenuItem[] = [
-    { label: 'Dashboard', icon: 'home', route: '/dashboard' },
-    { label: 'Cuentas', icon: 'credit-card', route: '/accounts' },
-    { label: 'Transacciones', icon: 'list', route: '/transactions' },
-    { label: 'Categorías', icon: 'tags', route: '/categories' },
-    { label: 'Servicios', icon: 'calendar-clock', route: '/bills' },
-    { label: 'Presupuesto', icon: 'wallet', route: '/budgets' },
-    { label: 'Plan de ahorro', icon: 'percentage', route: '/savings-plan' },
-    { label: 'Metas', icon: 'flag', route: '/goals' },
-    { label: 'Importar extractos', icon: 'upload', route: '/import-statements' },
-    { label: 'Sincronización', icon: 'cloud', route: '/sync' },
-    { label: 'Configuración', icon: 'cog', route: '/settings' }
-  ];
+  readonly sections = NAV_SECTIONS;
+  readonly navigation = inject(NavigationService);
 
   constructor(
     readonly themeService: ThemeService,

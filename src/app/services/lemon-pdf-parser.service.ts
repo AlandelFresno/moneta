@@ -11,6 +11,7 @@ const ROW_START = /^(Compra con Tarjeta|Devoluci[oó]n de Compra)\s+/i;
 const LEADING_STATUS = /^(Confirmada|Aprobada|Rechazada|Pendiente)\s+/i;
 const DATE_TIME = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/;
 const AMOUNT = /\$\s?[\d,]+\.\d{2}/;
+const USD_AMOUNT = /USD\s?[\d,]+\.\d{2}/;
 
 @Injectable({
   providedIn: 'root'
@@ -35,12 +36,18 @@ export class LemonPdfParserService {
       const amountMatch = afterDate.match(AMOUNT);
       if (!merchant || !amountMatch) continue;
 
+      // Some foreign purchases print the dollar figure as the "$" total, with no ARS value anywhere,
+      // so the amount is left at 0 for the user to fill in. Others print a real ARS total.
+      const total = Math.abs(parseUsStyleAmount(amountMatch[0]));
+      const usd = afterDate.match(USD_AMOUNT)?.[0];
+      const inDollars = usd !== undefined && parseUsStyleAmount(usd.replace('USD', '$')) === total;
+
       rows.push({
         rowId: generateStatementRowId(),
         date: this.parseDate(dateMatch),
-        name: merchant,
+        name: inDollars ? `${merchant} (${usd})` : merchant,
         description: detalle,
-        amount: Math.abs(parseUsStyleAmount(amountMatch[0])),
+        amount: inDollars ? 0 : total,
         type,
         categoryId: '',
         accountId: '',

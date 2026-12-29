@@ -39,6 +39,13 @@ import { SavingsPlan } from '../core/types/savings-plan.types';
 import { TransactionCalculation } from '../core/types/transaction-calculation.types';
 import { mergeEntities, purgeOldTombstones } from '../core/utils/sync-merge.util';
 import { dedupeCategories } from '../core/utils/category-dedupe.util';
+import {
+  accountMovements,
+  hasSavedRollover,
+  withDerivedBalances,
+  withOpeningBalances
+} from '../core/utils/account-balance.util';
+import { contributionTotals, withDerivedAmounts, withOpeningAmounts } from '../core/utils/goal-amount.util';
 
 export interface EntitySyncStats {
   added: number;
@@ -264,9 +271,14 @@ export class DriveSyncService {
     const mergedBills = purgeOldTombstones(billsResult.merged, now);
 
     const budgetsResult = mergeEntities(this.budgetService.getAllIncludingDeleted(), remotePayload.budgets.map(toBudget));
-    const mergedBudgets = purgeOldTombstones(budgetsResult.merged, now);
+    const mergedBudgets = purgeOldTombstones(budgetsResult.merged, now, undefined, hasSavedRollover);
 
-    const accountsResult = mergeEntities(this.accountService.getAllIncludingDeleted(), remotePayload.accounts.map(toAccount));
+    // A file written by an older version has no opening balances; they come from that file's own movements.
+    const remoteAccounts = withOpeningBalances(
+      remotePayload.accounts,
+      accountMovements(remotePayload.transactions, remotePayload.transfers, remotePayload.budgets)
+    );
+    const accountsResult = mergeEntities(this.accountService.getAllIncludingDeleted(), remoteAccounts.map(toAccount));
     const mergedAccounts = purgeOldTombstones(accountsResult.merged, now);
 
     const transfersResult = mergeEntities(
@@ -275,7 +287,8 @@ export class DriveSyncService {
     );
     const mergedTransfers = purgeOldTombstones(transfersResult.merged, now);
 
-    const goalsResult = mergeEntities(this.goalService.getAllIncludingDeleted(), remotePayload.goals.map(toGoal));
+    const remoteGoals = withOpeningAmounts(remotePayload.goals, contributionTotals(remotePayload.goalContributions));
+    const goalsResult = mergeEntities(this.goalService.getAllIncludingDeleted(), remoteGoals.map(toGoal));
     const mergedGoals = purgeOldTombstones(goalsResult.merged, now);
 
     const goalContributionsResult = mergeEntities(
@@ -301,9 +314,12 @@ export class DriveSyncService {
     return {
       deduped: {
         ...categoryDeduped,
-        accounts: mergedAccounts,
+        accounts: withDerivedBalances(
+          mergedAccounts,
+          accountMovements(categoryDeduped.transactions, mergedTransfers, categoryDeduped.budgets)
+        ),
         transfers: mergedTransfers,
-        goals: mergedGoals,
+        goals: withDerivedAmounts(mergedGoals, contributionTotals(mergedGoalContributions)),
         goalContributions: mergedGoalContributions,
         transactionCalculations: mergedTransactionCalculations,
         savingsPlans: mergedSavingsPlans
